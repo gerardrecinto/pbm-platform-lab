@@ -1,0 +1,41 @@
+# One template, four platform components. The wave decides the order: Istio CRDs, then the
+# control plane, then the ingress gateway, with Argo Rollouts alongside the control plane.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "0"}
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - {name: istio-base, chart: base, repo: "https://istio-release.storage.googleapis.com/charts", version: 1.30.8, namespace: istio-system, wave: "0", values: "{}"}
+          - {name: istiod, chart: istiod, repo: "https://istio-release.storage.googleapis.com/charts", version: 1.30.8, namespace: istio-system, wave: "1", values: "{pilot: {resources: {requests: {cpu: 50m, memory: 192Mi}}}}"}
+          - {name: istio-ingress, chart: gateway, repo: "https://istio-release.storage.googleapis.com/charts", version: 1.30.8, namespace: istio-system, wave: "2", values: "{service: {type: ClusterIP}, resources: {requests: {cpu: 20m, memory: 64Mi}}}"}
+          - {name: argo-rollouts, chart: argo-rollouts, repo: "https://argoproj.github.io/argo-helm", version: 2.43.12, namespace: argo-rollouts, wave: "1", values: "{installCRDs: true, controller: {resources: {requests: {cpu: 10m, memory: 48Mi}}}}"}
+  template:
+    metadata:
+      name: "{{ `{{ .name }}` }}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "{{ `{{ .wave }}` }}"
+    spec:
+      project: pbm
+      source:
+        repoURL: "{{ `{{ .repo }}` }}"
+        chart: "{{ `{{ .chart }}` }}"
+        targetRevision: "{{ `{{ .version }}` }}"
+        helm:
+          releaseName: "{{ `{{ .name }}` }}"
+          values: "{{ `{{ .values }}` }}"
+      destination: {server: https://kubernetes.default.svc, namespace: "{{ `{{ .namespace }}` }}"}
+      syncPolicy:
+        automated: {prune: true, selfHeal: true}
+        syncOptions: [CreateNamespace=true, ServerSideApply=true]
+        retry: {limit: 5, backoff: {duration: 10s, factor: 2, maxDuration: 2m}}
+      ignoreDifferences:
+        - group: admissionregistration.k8s.io
+          kind: ValidatingWebhookConfiguration
+          jqPathExpressions: ['.webhooks[]?.failurePolicy']

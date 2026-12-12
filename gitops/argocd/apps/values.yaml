@@ -1,0 +1,8 @@
+# The root Application passes these, so one command can point the whole tree at a branch.
+repoURL: https://github.com/gerardrecinto/pbm-platform-lab
+revision: main
+image:
+  repository: ghcr.io/gerardrecinto/pbm-platform-lab
+  tag: latest
+release: v1      # change this in the root app to start a canary
+faultPct: 0     # percent of claims the new release fails, to show a bad canary

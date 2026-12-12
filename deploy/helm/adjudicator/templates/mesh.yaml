@@ -1,0 +1,126 @@
+{{- if .Values.rollout.enabled }}
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: {name: {{ .Release.Name }}}
+spec:
+  hosts: [{{ .Release.Name }}, {{ .Values.mesh.host }}]
+  gateways: [mesh, istio-system/claims-gateway]
+  http:
+    - name: primary
+      route:
+        - destination: {host: {{ .Release.Name }}-stable}
+          weight: 100
+        - destination: {host: {{ .Release.Name }}-canary}
+          weight: 0
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata: {name: success-rate}
+spec:
+  args: [{name: service}]
+  metrics:
+    - name: success-rate
+      interval: {{ .Values.rollout.analysis.interval }}
+      count: {{ .Values.rollout.analysis.count }}
+      initialDelay: {{ .Values.rollout.analysis.initialDelay }}
+      failureLimit: 0
+      inconclusiveLimit: 2
+      successCondition: result[0] >= {{ .Values.rollout.analysis.minSuccessRate }}
+      provider:
+        prometheus:
+          address: {{ .Values.rollout.analysis.metricsAddress }}
+          query: |
+            sum(rate(istio_requests_total{reporter="destination",destination_service_name="{{ "{{" }}args.service{{ "}}" }}",response_code!~"5.*"}[1m]))
+            /
+            sum(rate(istio_requests_total{reporter="destination",destination_service_name="{{ "{{" }}args.service{{ "}}" }}"}[1m]))
+{{- end }}
+{{- if .Values.loadgen.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: loadgen}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: loadgen}
+data:
+  loadgen.py: |
+    import json, os, random, time, urllib.request, urllib.error
+    url = os.environ["TARGET"] + "/claim"
+    gap = 1.0 / float(os.environ.get("RPS", "10"))
+    members = ["M1001", "M1002", "M1003", "nope"]
+    drugs = ["00000000101", "00000000202", "00000000404", "00000000505"]
+    n = 0
+    while True:
+        n += 1
+        body = {"claim_id": f"lg-{os.getpid()}-{n}-{random.randrange(1 << 30)}", "member_id": random.choice(members),
+                "ndc": random.choice(drugs), "quantity": random.choice([1, 4, 30]), "days_supply": 30,
+                "date_of_service": random.randrange(0, 400)}
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST")
+        try:
+            urllib.request.urlopen(req, timeout=3).read()
+        except (urllib.error.URLError, OSError):
+            pass
+        time.sleep(gap)
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  labels: {app: loadgen}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: loadgen}}
+  template:
+    metadata: {labels: {app: loadgen}}
+    spec:
+      serviceAccountName: loadgen
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: loadgen
+          image: python:3.13-slim
+          command: ["python", "-u", "/app/loadgen.py"]
+          env:
+            - {name: TARGET, value: http://{{ .Release.Name }}}
+            - {name: RPS, value: {{ .Values.loadgen.rps | quote }}}
+          resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 96Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: code, mountPath: /app}]
+      volumes: [{name: code, configMap: {name: loadgen}}]
+{{- end }}
+{{- if .Values.argocd.hooks }}
+---
+# Runs after every sync, once the new pods are ready: a real claim through the mesh must come back.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-smoke
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata: {labels: {app: smoke}}
+    spec:
+      serviceAccountName: loadgen
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: smoke
+          image: curlimages/curl:8.11.1
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              for i in $(seq 1 30); do curl -sf http://{{ .Release.Name }}/healthz && break; sleep 2; done
+              out=$(curl -sf -X POST http://{{ .Release.Name }}/claim -d "{\"claim_id\":\"smoke-$(date +%s)\",\"member_id\":\"M1002\",\"ndc\":\"00000000101\",\"quantity\":30,\"days_supply\":30,\"date_of_service\":9999}")
+              rc=$?
+              echo "$out"
+              curl -s -X POST http://localhost:15020/quitquitquit >/dev/null 2>&1 || true
+              [ $rc -eq 0 ] && echo "$out" | grep -q '"status"'
+{{- end }}

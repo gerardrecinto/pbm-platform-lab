@@ -1,0 +1,67 @@
+# Everything that makes the claims namespace a locked-down mesh. Applied before the app (sync wave 0).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: claims
+  labels:
+    istio-injection: enabled
+    pod-security.kubernetes.io/enforce: baseline
+---
+# Only mutual TLS: a plaintext connection to any pod in the namespace is refused.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata: {name: default, namespace: claims}
+spec:
+  mtls: {mode: STRICT}
+---
+# Deny by default, then allow exactly the identities that should talk to each workload.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: deny-all, namespace: claims}
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: adjudicator-callers, namespace: claims}
+spec:
+  selector: {matchLabels: {app: adjudicator}}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-system/sa/istio-ingress
+              - cluster.local/ns/claims/sa/loadgen
+      to:
+        - operation: {methods: ["POST"], paths: ["/claim"]}
+        - operation: {methods: ["GET"], paths: ["/healthz"]}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: redis-from-adjudicator, namespace: claims}
+spec:
+  selector: {matchLabels: {app: adjudicator-redis}}
+  action: ALLOW
+  rules:
+    - from: [{source: {principals: [cluster.local/ns/claims/sa/adjudicator]}}]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: collector-from-adjudicator, namespace: claims}
+spec:
+  selector: {matchLabels: {app: adjudicator-collector}}
+  action: ALLOW
+  rules:
+    - from: [{source: {principals: [cluster.local/ns/claims/sa/adjudicator]}}]
+---
+# TLS ends at the ingress gateway with a certificate from the secret claims-tls, which the
+# bootstrap script creates. The key never goes into git.
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata: {name: claims-gateway, namespace: istio-system}
+spec:
+  selector: {istio: ingress}
+  servers:
+    - port: {number: 443, name: https, protocol: HTTPS}
+      hosts: [claims.pbm.local]
+      tls: {mode: SIMPLE, credentialName: claims-tls, minProtocolVersion: TLSV1_2}

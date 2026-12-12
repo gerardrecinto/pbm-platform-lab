@@ -1,0 +1,23 @@
+# App of apps. Apply this one file and Argo CD builds everything else from gitops/argocd/apps.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: pbm
+  source:
+    repoURL: https://github.com/gerardrecinto/pbm-platform-lab
+    targetRevision: main
+    path: gitops/argocd/apps
+    helm:
+      parameters:
+        - {name: revision, value: main}
+        - {name: image.repository, value: ghcr.io/gerardrecinto/pbm-platform-lab}
+        - {name: image.tag, value: latest}
+        - {name: release, value: v1}
+        - {name: faultPct, value: "0"}
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

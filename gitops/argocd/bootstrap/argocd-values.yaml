@@ -1,0 +1,43 @@
+# Argo CD for a small cluster, installed once by scripts/mesh-demo.sh. Everything after this is in git.
+global:
+  domain: argocd.local
+dex: {enabled: false}
+notifications: {enabled: false}
+server:
+  extraArgs: ["--insecure"]
+  resources: {requests: {cpu: 20m, memory: 64Mi}}
+repoServer:
+  resources: {requests: {cpu: 20m, memory: 96Mi}}
+controller:
+  resources: {requests: {cpu: 50m, memory: 192Mi}}
+redis:
+  resources: {requests: {cpu: 10m, memory: 32Mi}}
+applicationSet:
+  resources: {requests: {cpu: 10m, memory: 48Mi}}
+configs:
+  params:
+    server.insecure: true
+  cm:
+    # Without this a parent app treats a child Application as healthy the moment it exists, so
+    # sync waves would not wait for Istio to be ready before the app is applied.
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {}
+      hs.status = "Progressing"
+      hs.message = ""
+      if obj.status ~= nil then
+        if obj.status.health ~= nil then
+          hs.status = obj.status.health.status
+          if obj.status.health.message ~= nil then
+            hs.message = obj.status.health.message
+          end
+        end
+      end
+      return hs
+    # Istio rewrites these at runtime. Do not fight it.
+    resource.customizations.ignoreDifferences.admissionregistration.k8s.io_ValidatingWebhookConfiguration: |
+      jqPathExpressions:
+        - '.webhooks[]?.failurePolicy'
+        - '.webhooks[]?.clientConfig.caBundle'
+    resource.customizations.ignoreDifferences.admissionregistration.k8s.io_MutatingWebhookConfiguration: |
+      jqPathExpressions:
+        - '.webhooks[]?.clientConfig.caBundle'

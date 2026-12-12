@@ -1,0 +1,35 @@
+# The app itself, last. It is a Rollout, so a change to the image or the release label becomes a
+# canary that Istio splits traffic for and Argo Rollouts judges, and Argo CD must not undo the
+# traffic weights Rollouts writes into the VirtualService.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: adjudicator
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "5"}
+spec:
+  project: pbm
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.revision }}
+    path: deploy/helm/adjudicator
+    helm:
+      releaseName: adjudicator
+      valueFiles: [values-mesh.yaml]
+      parameters:
+        - {name: image.repository, value: {{ .Values.image.repository | quote }}}
+        - {name: image.tag, value: {{ .Values.image.tag | quote }}}
+        - {name: release, value: {{ .Values.release | quote }}}
+        - {name: faultPct, value: {{ .Values.faultPct | quote }}}
+  destination: {server: https://kubernetes.default.svc, namespace: claims}
+  ignoreDifferences:
+    - group: networking.istio.io
+      kind: VirtualService
+      jqPathExpressions: ['.spec.http[].route[].weight']
+    - group: argoproj.io
+      kind: Rollout
+      jsonPointers: [/spec/replicas]
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [ApplyOutOfSyncOnly=true, SkipDryRunOnMissingResource=true, RespectIgnoreDifferences=true]
+    retry: {limit: 5, backoff: {duration: 10s, factor: 2, maxDuration: 2m}}

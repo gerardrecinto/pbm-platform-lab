@@ -4,6 +4,48 @@ image:
   pullPolicy: IfNotPresent
 replicas: 2
 logFormat: hec
+release: v1          # shown in logs and /healthz, so a canary is easy to tell apart
+faultPct: 0          # percent of claims that answer 500. Only for showing a bad canary.
 resources:
   requests: {cpu: 50m, memory: 64Mi}
   limits: {memory: 128Mi}
+
+# Refill history and answered claim ids shared by every replica.
+redis:
+  enabled: true
+  image: redis:7.4-alpine
+
+# Send each claim log to an HTTP Event Collector endpoint. The bundled collector is the
+# OpenTelemetry Collector's splunk_hec receiver, which speaks the same protocol as Splunk.
+hec:
+  enabled: true
+  token: lab-token
+  collector:
+    enabled: true
+    image: otel/opentelemetry-collector-contrib:0.116.1
+  url: ""             # set this to use a real Splunk endpoint instead of the bundled collector
+
+# Istio. With mesh.enabled the pods run under the claims namespace's sidecar injection and the
+# chart adds service accounts that the AuthorizationPolicies in deploy/mesh refer to.
+mesh:
+  enabled: false
+  host: claims.pbm.local
+
+# Argo Rollouts canary with Istio traffic splitting and an analysis step on Envoy's own metrics.
+rollout:
+  enabled: false
+  analysis:
+    metricsAddress: http://victoriametrics.monitoring.svc:8428
+    minSuccessRate: 0.95
+    interval: 20s
+    count: 3
+    initialDelay: 40s
+
+# A steady stream of claims from inside the mesh, so the canary has traffic to judge.
+loadgen:
+  enabled: false
+  rps: 10
+
+# Argo CD hooks and waves. Off by default so the chart still works with plain helm.
+argocd:
+  hooks: false
