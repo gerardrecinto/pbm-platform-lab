@@ -158,12 +158,12 @@ footer{padding:48px 0 64px;color:var(--mute);font-size:14px}
 
   <section id="canary" class="reveal">
     <h2>A bad release that rolls itself back</h2>
-    <p class="sub">Argo Rollouts sends 20% of traffic to a new release through Istio, then 50%, and an analysis step reads the success rate from Envoy's own metrics. Release v2 fails 30% of claims on purpose. Release v3 is healthy. This is the recorded run, played back.</p>
+    <p class="sub">Argo Rollouts sends 20% of traffic to a new release through Istio, then 50%, and an analysis step reads the success rate from Envoy's own metrics. Release v7 fails 30% of claims on purpose. Release v8 is healthy. This is the recorded run, played back.</p>
     <div class="card tl">
       <div class="ctl"><button id="play" type="button">Replay</button><span id="clock" class="tag"></span><span id="state"></span></div>
       <svg id="tlsvg" viewBox="0 0 860 200" role="img" aria-label="Canary traffic share over time"></svg>
       <table class="an"><thead><tr><th>Release</th><th>Step</th><th>Success rate seen by Envoy</th><th>Verdict</th></tr></thead><tbody id="an"></tbody></table>
-      <p class="sub" style="margin:14px 0 0">What I did not expect: v2 passed at 20% with a reading of 1.0 three times, and only failed at 50% with 0.705, which matches the 30% injected. With about 2 requests a second reaching the canary, the first 5xx series arrives late in a one-minute rate window. A longer warm-up or a minimum request count would close that gap; I have not tested a change yet.</p>
+      <p class="sub" style="margin:14px 0 0">Two bugs in my first analysis showed up here. It filtered on the canary service name, so a good release right after an aborted bad one inherited its errors and was aborted too. And Prometheus-style scraping every 60 seconds left a one-minute rate window with almost no samples, so a new release had no readings for its first minute. The fix filters on the release label Istio puts on every Envoy metric, requires real traffic, and scrapes every 15 seconds. The empty readings at the start are tolerated, then the numbers arrive: 0.697 for the bad release, which matches the 30% injected.</p>
     </div>
   </section>
 
@@ -175,7 +175,7 @@ footer{padding:48px 0 64px;color:var(--mute);font-size:14px}
       <li>The gateway certificate is self-signed and created by the script. A real setup would use cert-manager with an issuer.</li>
       <li>The mesh namespace warns on pod security instead of enforcing it, because Istio's init container needs NET_ADMIN. Istio CNI is the fix and I have not tried it.</li>
       <li>One Redis with no persistence. If it is down, claims get a 503 instead of a guess.</li>
-      <li>The canary analysis missed the bad release at 20% (see above).</li>
+      <li>The canary needs traffic to judge. At about 1 to 3 requests a second it takes a minute or two to get its first readings, and it tolerates four empty readings in a row before it gives up.</li>
     </ul>
   </section>
 
@@ -267,7 +267,7 @@ setTimeout(() => document.querySelectorAll(".reveal").forEach(el => el.classList
   let seg = 0; for (let i = 1; i <= T.length; i++) if (i === T.length || T[i].phase !== T[seg].phase) { const c = {Healthy: "#2dd4bf", Progressing: "#60a5fa", Degraded: "#f87171"}[T[seg].phase] || "#93a4c3"; o += `<rect x="${px(T[seg].t)}" y="176" width="${Math.max(2, px(T[Math.min(i, T.length - 1)].t) - px(T[seg].t))}" height="8" rx="3" fill="${c}"/>`; seg = i; }
   o += `<text x="${X0}" y="196">healthy</text><text x="${X0 + 70}" y="196" fill="#60a5fa">progressing</text><text x="${X0 + 160}" y="196">degraded = aborted</text><line id="cur" x1="${X0}" x2="${X0}" y1="30" y2="168" stroke="#e6edf7" stroke-width="1.2" opacity="0"/><text x="${X0}" y="20">canary share of traffic</text>`;
   svg.innerHTML = o;
-  const an = $("an"); D.analysis.forEach(a => { const tr = document.createElement("tr"); tr.innerHTML = "<td>" + a.release + "</td><td>" + a.step + "</td><td>" + a.rates.map(r => `<span class="rate ${r < .95 ? "bad" : ""}" style="width:${Math.round(r * 60)}px"></span>${r}`).join("  ") + "</td><td>" + a.verdict + "</td>"; an.appendChild(tr); });
+  const an = $("an"); D.analysis.forEach(a => { const tr = document.createElement("tr"); tr.innerHTML = "<td>" + a.release + "</td><td>" + a.step + "</td><td>" + a.rates.map(r => r === null ? `<span class="tag">no data</span>` : `<span class="rate ${r < .95 ? "bad" : ""}" style="width:${Math.round(r * 60)}px"></span>${r}`).join("  ") + "</td><td>" + a.verdict + "</td>"; an.appendChild(tr); });
   let tok = 0;
   async function replay() { const my = ++tok, p = document.getElementById("tlp"), cur = document.getElementById("cur");
     p.style.transition = "none"; p.style.strokeDashoffset = reduce ? 0 : 1; void p.getBoundingClientRect(); const dur = reduce ? 0 : 9000; p.style.transition = "stroke-dashoffset " + dur + "ms linear"; p.style.strokeDashoffset = 0; cur.setAttribute("opacity", 1);

@@ -73,9 +73,22 @@
  },
  "analysis": [
   {
-   "release": "v2 (30% injected failures)",
+   "release": "v7 (30% injected failures)",
    "step": "20% of traffic",
    "rates": [
+    null,
+    null,
+    null,
+    0.697
+   ],
+   "verdict": "failed, rollout aborted"
+  },
+  {
+   "release": "v8 (healthy)",
+   "step": "20% of traffic",
+   "rates": [
+    null,
+    null,
     1,
     1,
     1
@@ -83,26 +96,7 @@
    "verdict": "passed"
   },
   {
-   "release": "v2 (30% injected failures)",
-   "step": "50% of traffic",
-   "rates": [
-    1,
-    0.705
-   ],
-   "verdict": "failed, aborted"
-  },
-  {
-   "release": "v3 (healthy)",
-   "step": "20% of traffic",
-   "rates": [
-    1,
-    1,
-    1
-   ],
-   "verdict": "passed"
-  },
-  {
-   "release": "v3 (healthy)",
+   "release": "v8 (healthy)",
    "step": "50% of traffic",
    "rates": [
     1,
@@ -115,521 +109,710 @@
  "timeline": [
   {
    "t": 0.0,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 8: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 3.2,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 8: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 6.3,
+   "phase": "Progressing",
+   "weight": 0,
+   "step": 0,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 9.5,
+   "phase": "Progressing",
+   "weight": 0,
+   "step": 0,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 12.8,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 16.2,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 19.4,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 22.5,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 25.6,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 28.7,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 31.8,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 34.9,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 37.9,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 41.0,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 44.1,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 47.2,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 50.3,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 53.4,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 56.4,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 59.5,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 62.6,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 65.7,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 68.8,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 71.9,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 75.1,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 78.2,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 81.4,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 84.6,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 87.8,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 90.9,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 94.1,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 97.2,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 100.4,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 105.2,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 110.3,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 113.8,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 117.0,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 120.3,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 123.5,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 126.6,
+   "phase": "Degraded",
+   "weight": 0,
+   "step": 0,
+   "msg": "RolloutAborted: Rollout aborted update to revision 9: Step-based analysis phase error/fail"
+  },
+  {
+   "t": 129.8,
+   "phase": "Progressing",
+   "weight": 0,
+   "step": 0,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 132.9,
+   "phase": "Progressing",
+   "weight": 0,
+   "step": 0,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 136.2,
+   "phase": "Progressing",
+   "weight": 0,
+   "step": 0,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 139.4,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 142.5,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 145.7,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 148.8,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 152.1,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 155.2,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 158.5,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 161.6,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 164.7,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 167.8,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 170.9,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 174.1,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 179.4,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 183.1,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 187.6,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 192.2,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 195.5,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 198.6,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 201.7,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 204.8,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 207.9,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 211.0,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 214.0,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 217.1,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 220.2,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 223.3,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 226.4,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 229.5,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 232.6,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 235.6,
+   "phase": "Progressing",
+   "weight": 20,
+   "step": 1,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 238.7,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 241.8,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 244.9,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 247.9,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 251.2,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 254.7,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 258.0,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 261.3,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 265.2,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 268.4,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 271.6,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 274.7,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 277.9,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 281.0,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 284.1,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 287.1,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 290.3,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 293.5,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 296.6,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 299.7,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 302.8,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 305.9,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 309.0,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 312.1,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 315.2,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 3,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 318.3,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 4,
+   "msg": "more replicas need to be updated"
+  },
+  {
+   "t": 321.3,
+   "phase": "Progressing",
+   "weight": 50,
+   "step": 4,
+   "msg": "waiting for all steps to complete"
+  },
+  {
+   "t": 324.5,
    "phase": "Healthy",
    "weight": 0,
    "step": 4,
    "msg": ""
-  },
-  {
-   "t": 3.1,
-   "phase": "Healthy",
-   "weight": 0,
-   "step": 4,
-   "msg": ""
-  },
-  {
-   "t": 6.2,
-   "phase": "Healthy",
-   "weight": 0,
-   "step": 4,
-   "msg": ""
-  },
-  {
-   "t": 9.3,
-   "phase": "Healthy",
-   "weight": 0,
-   "step": 4,
-   "msg": ""
-  },
-  {
-   "t": 12.4,
-   "phase": "Healthy",
-   "weight": 0,
-   "step": 4,
-   "msg": ""
-  },
-  {
-   "t": 15.5,
-   "phase": "Healthy",
-   "weight": 0,
-   "step": 4,
-   "msg": ""
-  },
-  {
-   "t": 18.5,
-   "phase": "Progressing",
-   "weight": 0,
-   "step": 0,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 21.6,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 24.7,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 27.8,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 30.9,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 34.0,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 37.1,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 40.2,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 43.2,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 46.3,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 49.4,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 52.5,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 55.6,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 58.6,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 61.7,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 64.8,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 68.0,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 71.0,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 74.1,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 77.2,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 80.3,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 83.4,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 86.6,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 89.7,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 92.9,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 96.8,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 100.2,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 103.8,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 107.9,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 111.4,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 115.0,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 118.4,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 122.3,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 126.0,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 130.0,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 133.5,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 137.2,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 140.7,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 144.1,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 147.6,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 151.3,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 155.3,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 159.5,
-   "phase": "Progressing",
-   "weight": 50,
-   "step": 3,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 164.1,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 168.4,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 173.3,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 177.0,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 180.5,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 184.5,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 187.9,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 191.2,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 194.9,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 198.2,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 201.9,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 205.2,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 208.5,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 211.7,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 214.9,
-   "phase": "Degraded",
-   "weight": 0,
-   "step": 0,
-   "msg": "RolloutAborted: Rollout aborted update to revision 2: Step-based analysis phase error/fail"
-  },
-  {
-   "t": 218.2,
-   "phase": "Progressing",
-   "weight": 0,
-   "step": 0,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 221.7,
-   "phase": "Progressing",
-   "weight": 0,
-   "step": 0,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 225.0,
-   "phase": "Progressing",
-   "weight": 0,
-   "step": 0,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 228.2,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 231.4,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 234.7,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 237.9,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 241.1,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 244.6,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
-  },
-  {
-   "t": 247.7,
-   "phase": "Progressing",
-   "weight": 20,
-   "step": 1,
-   "msg": "more replicas need to be updated"
   }
  ]
 }

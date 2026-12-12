@@ -43,10 +43,10 @@ What it checks, in order:
 | Shared refill history | A first fill, then 12 early refills: all rejected with code 79 whichever replica answers |
 | mTLS | A pod with no sidecar is refused (connection reset). A pod in the mesh with the wrong service account gets 403. The allowed one gets 200. The pod's certificate is `spiffe://cluster.local/ns/claims/sa/adjudicator` |
 | Log shipping | Claim logs reach an HEC receiver and carry the caller identity read from the certificate |
-| Bad canary | Release v2 fails 30% of claims on purpose. Argo Rollouts sends it 20%, then 50%; the analysis reads Envoy's success rate and aborts. Traffic returns to the stable version |
-| Good canary | Release v3 passes at 20% and 50% and is promoted |
+| Bad canary | Release v7 fails 30% of claims on purpose. Argo Rollouts sends it 20%, then 50%; the analysis reads Envoy's success rate and aborts. Traffic returns to the stable version |
+| Good canary | Release v8 passes at 20% and 50% and is promoted |
 
-The canary analysis let v2 through at 20% (it read 1.0 three times) and caught it at 50% (0.705, matching the 30% injected). The likely cause is a low request rate and a one-minute rate window. I have not tested a fix.
+The first version of the analysis had two bugs, both found by this run. It filtered on the canary Service name, so a good release right after an aborted bad one inherited its errors and was aborted. And vmagent scraped every 60 seconds, so a one-minute rate window had almost no samples and a new release had no readings for its first minute. It now filters on the release label Istio puts on every Envoy metric (`destination_canonical_revision`), requires real traffic, and scrapes every 15 seconds. The bad release read 0.697 (30% were injected); a good one reads 1.0.
 
 ## What is in here
 
@@ -68,4 +68,4 @@ The canary analysis let v2 through at 20% (it read 1.0 three times) and caught i
 - The HEC receiver is the OpenTelemetry Collector's `splunk_hec` receiver. It speaks the same protocol as Splunk but does not check the token, so this proves the protocol and my sender, not Splunk's behavior.
 - The mesh namespace warns on pod security instead of enforcing it, because Istio's init container needs `NET_ADMIN`. Istio CNI is the way back to enforcing; I have not tried it.
 - The Argo CD setup was synced from a live minikube cluster, once on one laptop, and in CI on a throwaway cluster. It needs internet access to read this repository and pull charts and images. Istio's own chart repository on Google Cloud Storage now returns 403, so the charts come from Istio's OCI registry.
-- The canary analysis missed the bad release at the 20% step (see above).
+- The canary needs traffic to judge. At 1 to 3 requests a second it takes a minute or two to get its first readings, and it tolerates four empty readings in a row.
