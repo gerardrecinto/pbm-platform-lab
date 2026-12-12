@@ -1,0 +1,5 @@
+{"00000000101": {"name": "Synthamet 500 mg", "tier": 1, "max_qty_per_fill": 90, "pa_required": false},
+ "00000000202": {"name": "Fakeprazole 20 mg", "tier": 2, "max_qty_per_fill": 30, "pa_required": false},
+ "00000000303": {"name": "Placebitol 10 mg", "tier": 3, "max_qty_per_fill": 30, "pa_required": false},
+ "00000000404": {"name": "Specialtyzumab pen", "tier": 4, "max_qty_per_fill": 4, "pa_required": true},
+ "00000000505": {"name": "Excludedol 5 mg", "tier": 0, "max_qty_per_fill": 30, "pa_required": false}}

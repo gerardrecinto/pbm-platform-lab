@@ -1,0 +1,9 @@
+image:
+  repository: adjudicator
+  tag: dev
+  pullPolicy: IfNotPresent
+replicas: 2
+logFormat: hec
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 128Mi}

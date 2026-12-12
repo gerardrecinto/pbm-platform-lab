@@ -1,0 +1,3 @@
+{"M1001": {"active": true, "plan": "SYNTH-GOLD"},
+ "M1002": {"active": true, "plan": "SYNTH-SILVER"},
+ "M1003": {"active": false, "plan": "SYNTH-GOLD"}}

@@ -1,0 +1,135 @@
+# VictoriaMetrics single node, vmagent scraping annotated pods, vmalert rules, Grafana with a VictoriaMetrics datasource.
+apiVersion: v1
+kind: Namespace
+metadata: {name: monitoring}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: vmagent, namespace: monitoring}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: vmagent}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: vmagent}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: vmagent}
+subjects: [{kind: ServiceAccount, name: vmagent, namespace: monitoring}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: vmagent-config, namespace: monitoring}
+data:
+  scrape.yml: |
+    scrape_configs:
+      - job_name: annotated-pods
+        kubernetes_sd_configs: [{role: pod}]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: "true"
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: "(.+)"
+          - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+            action: replace
+            regex: "([^:]+)(?::\\d+)?;(\\d+)"
+            replacement: "$1:$2"
+            target_label: __address__
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            target_label: app
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: victoriametrics, namespace: monitoring}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: victoriametrics}}
+  template:
+    metadata: {labels: {app: victoriametrics}}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: vm
+          image: victoriametrics/victoria-metrics:v1.102.1
+          args: ["-retentionPeriod=7d", "-storageDataPath=/data"]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          ports: [{containerPort: 8428}]
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: victoriametrics, namespace: monitoring}
+spec:
+  selector: {app: victoriametrics}
+  ports: [{port: 8428}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: vmagent, namespace: monitoring}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: vmagent}}
+  template:
+    metadata: {labels: {app: vmagent}}
+    spec:
+      serviceAccountName: vmagent
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: vmagent
+          image: victoriametrics/vmagent:v1.102.1
+          args: ["-promscrape.config=/etc/vmagent/scrape.yml", "-remoteWrite.url=http://victoriametrics:8428/api/v1/write", "-remoteWrite.tmpDataPath=/tmp/vmagent"]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: cfg, mountPath: /etc/vmagent}, {name: tmp, mountPath: /tmp}]
+      volumes: [{name: cfg, configMap: {name: vmagent-config}}, {name: tmp, emptyDir: {}}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: vmalert-rules, namespace: monitoring}
+data:
+  rules.yml: |
+    groups:
+      - name: claims
+        rules:
+          - alert: ClaimRejectRateHigh
+            expr: sum(rate(claims_total{status="rejected"}[5m])) / sum(rate(claims_total[5m])) > 0.5
+            for: 10m
+            labels: {severity: page}
+            annotations: {summary: "More than half of claims are rejected"}
+          - alert: AdjudicatorDown
+            expr: count(up{app="adjudicator"} == 1) < 1
+            for: 2m
+            labels: {severity: page}
+            annotations: {summary: "No adjudicator pod is being scraped"}
+          - alert: ClaimLatencyP99High
+            expr: histogram_quantile(0.99, sum by (le) (rate(claim_duration_seconds_bucket[5m]))) > 0.1
+            for: 10m
+            labels: {severity: ticket}
+            annotations: {summary: "Claim p99 latency above 100 ms"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: vmalert, namespace: monitoring}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: vmalert}}
+  template:
+    metadata: {labels: {app: vmalert}}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: vmalert
+          image: victoriametrics/vmalert:v1.102.1
+          args: ["-rule=/etc/rules/rules.yml", "-datasource.url=http://victoriametrics:8428", "-notifier.blackhole"]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: rules, mountPath: /etc/rules}]
+      volumes: [{name: rules, configMap: {name: vmalert-rules}}]

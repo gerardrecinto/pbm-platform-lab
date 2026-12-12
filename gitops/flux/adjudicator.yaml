@@ -1,0 +1,21 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata: {name: pbm-platform-lab, namespace: flux-system}
+spec:
+  interval: 1m
+  url: https://github.com/gerardrecinto/pbm-platform-lab
+  ref: {branch: main}
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata: {name: adjudicator, namespace: claims}
+spec:
+  interval: 5m
+  install: {createNamespace: true, remediation: {retries: 2}}
+  upgrade: {remediation: {retries: 2, remediateLastFailure: true}}
+  chart:
+    spec:
+      chart: ./deploy/helm/adjudicator
+      sourceRef: {kind: GitRepository, name: pbm-platform-lab, namespace: flux-system}
+  values:
+    image: {repository: ghcr.io/gerardrecinto/pbm-platform-lab, tag: latest}
