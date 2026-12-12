@@ -1,0 +1,4 @@
+apiVersion: v2
+name: pbm-apps
+description: The Argo CD Applications for the PBM platform lab. The root Application renders this chart.
+version: 0.1.0

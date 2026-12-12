@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mesh
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "4"}
+spec:
+  project: pbm
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.revision }}
+    path: deploy/mesh
+  destination: {server: https://kubernetes.default.svc, namespace: claims}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [ServerSideApply=true, SkipDryRunOnMissingResource=true]
+    retry: {limit: 5, backoff: {duration: 10s, factor: 2, maxDuration: 2m}}

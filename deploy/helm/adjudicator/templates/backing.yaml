@@ -1,0 +1,95 @@
+{{- if .Values.redis.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: {{ .Release.Name }}-redis}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-redis
+  labels: {app: {{ .Release.Name }}-redis}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: {{ .Release.Name }}-redis}}
+  template:
+    metadata: {labels: {app: {{ .Release.Name }}-redis}}
+    spec:
+      serviceAccountName: {{ .Release.Name }}-redis
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: redis
+          image: {{ .Values.redis.image }}
+          args: ["--save", "", "--appendonly", "no"]
+          ports: [{name: tcp-redis, containerPort: 6379}]
+          readinessProbe: {tcpSocket: {port: 6379}}
+          resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 96Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ .Release.Name }}-redis}
+spec:
+  selector: {app: {{ .Release.Name }}-redis}
+  ports: [{name: tcp-redis, port: 6379, targetPort: tcp-redis}]
+{{- end }}
+{{- if and .Values.hec.enabled .Values.hec.collector.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: {{ .Release.Name }}-collector}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: {{ .Release.Name }}-collector}
+data:
+  config.yaml: |
+    receivers:
+      splunk_hec:
+        endpoint: 0.0.0.0:8088
+    exporters:
+      debug:
+        verbosity: detailed
+    service:
+      pipelines:
+        logs:
+          receivers: [splunk_hec]
+          exporters: [debug]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-collector
+  labels: {app: {{ .Release.Name }}-collector}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: {{ .Release.Name }}-collector}}
+  template:
+    metadata: {labels: {app: {{ .Release.Name }}-collector}}
+    spec:
+      serviceAccountName: {{ .Release.Name }}-collector
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: otelcol
+          image: {{ .Values.hec.collector.image }}
+          args: ["--config=/etc/otelcol/config.yaml"]
+          ports: [{name: http-hec, containerPort: 8088}]
+          resources: {requests: {cpu: 30m, memory: 64Mi}, limits: {memory: 200Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: cfg, mountPath: /etc/otelcol}]
+      volumes: [{name: cfg, configMap: {name: {{ .Release.Name }}-collector}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ .Release.Name }}-collector}
+spec:
+  selector: {app: {{ .Release.Name }}-collector}
+  ports: [{name: http-hec, port: 8088, targetPort: http-hec}]
+{{- end }}

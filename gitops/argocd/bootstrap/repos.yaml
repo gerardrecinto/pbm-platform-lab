@@ -1,0 +1,12 @@
+# Istio publishes its charts as OCI artifacts. Argo CD needs to be told this registry is a Helm OCI repo.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: istio-oci
+  namespace: argocd
+  labels: {argocd.argoproj.io/secret-type: repository}
+stringData:
+  type: helm
+  name: istio
+  url: gcr.io/istio-release/charts
+  enableOCI: "true"

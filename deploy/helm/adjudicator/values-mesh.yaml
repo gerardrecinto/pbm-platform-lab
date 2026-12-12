@@ -1,0 +1,9 @@
+# What Argo CD applies on the mesh cluster.
+image:
+  repository: ghcr.io/gerardrecinto/pbm-platform-lab
+  tag: latest
+  pullPolicy: IfNotPresent
+mesh: {enabled: true}
+rollout: {enabled: true}
+loadgen: {enabled: true}
+argocd: {hooks: true}

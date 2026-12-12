@@ -5,15 +5,24 @@ GET  /healthz liveness
 
 Set API_TOKEN to require "Authorization: Bearer <token>" on POST /claim.
 GET  /metrics Prometheus text format
+
+Environment: REDIS_ADDR=host:port shares refill history between replicas. HEC_URL and HEC_TOKEN
+send each claim log to a Splunk HEC endpoint. RELEASE labels logs and /healthz. FAULT_PCT makes
+that percent of claims answer 500, so a canary can be shown failing.
 """
 import hmac
 import json
 import os
+import random
+import re
 import sys
 import threading
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from hec import HecSink
+from store import MemoryStore, RedisStore, StoreError
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -34,21 +43,21 @@ def load(name):
 
 
 class Adjudicator:
-    def __init__(self, members, formulary, prior_auths=None):
+    def __init__(self, members, formulary, prior_auths=None, store=None):
         self.members = members
         self.formulary = formulary
         self.prior_auths = set(prior_auths or [])
-        self.last_fill = {}
-        self.seen = {}
-        self.lock = threading.Lock()
+        self.store = store or MemoryStore()
 
     def adjudicate(self, claim):
         cid = claim.get("claim_id") or str(uuid.uuid4())
-        with self.lock:
-            if cid in self.seen:
-                return self.seen[cid]
+        # One decision at a time per member and drug, across every replica when the store is shared.
+        with self.store.lock(f"{claim.get('member_id')}:{claim.get('ndc')}"):
+            seen = self.store.get_answer(cid)
+            if seen is not None:
+                return seen
             result = self._decide(cid, claim)
-            self.seen[cid] = result
+            self.store.set_answer(cid, result)
             return result
 
     def _decide(self, cid, c):
@@ -64,10 +73,10 @@ class Adjudicator:
         if qty <= 0 or days <= 0 or qty > drug["max_qty_per_fill"]:
             return self._reject(cid, "76")
         key = (c["member_id"], c["ndc"])
-        last = self.last_fill.get(key)
+        last = self.store.get_fill(f"{key[0]}:{key[1]}")
         if last is not None and c.get("date_of_service", 0) < last["date"] + int(last["days"] * 0.75):
             return self._reject(cid, "79")
-        self.last_fill[key] = {"date": c.get("date_of_service", 0), "days": days}
+        self.store.set_fill(f"{key[0]}:{key[1]}", {"date": c.get("date_of_service", 0), "days": days})
         return {"claim_id": cid, "status": "paid", "tier": drug["tier"], "copay": COPAY[drug["tier"]]}
 
     @staticmethod
@@ -78,7 +87,8 @@ class Adjudicator:
 class Metrics:
     BUCKETS = (0.001, 0.005, 0.01, 0.05, 0.1, 0.5)
 
-    def __init__(self):
+    def __init__(self, hec=None):
+        self.hec = hec
         self.lock = threading.Lock()
         self.counts = {}
         self.hist = [0] * (len(self.BUCKETS) + 1)
@@ -105,6 +115,11 @@ class Metrics:
             out.append(f'claim_duration_seconds_bucket{{le="+Inf"}} {self.hist[-1]}')
             out.append(f"claim_duration_seconds_sum {self.sum:.6f}")
             out.append(f"claim_duration_seconds_count {self.hist[-1]}")
+        if self.hec:
+            out.append("# TYPE hec_events_total counter")
+            out.append(f'hec_events_total{{result="sent"}} {self.hec.sent}')
+            out.append(f'hec_events_total{{result="failed"}} {self.hec.failed}')
+            out.append(f'hec_events_total{{result="dropped"}} {self.hec.dropped}')
         return "\n".join(out) + "\n"
 
 
@@ -116,7 +131,17 @@ def log_line(fmt, event, **fields):
     return json.dumps(body, sort_keys=True)
 
 
-def make_handler(adj, metrics, log_fmt, out=sys.stdout, token=""):
+SPIFFE = re.compile(r"URI=(spiffe://[^;,\s]+)")
+
+
+def caller_identity(headers):
+    """Who the mesh says is calling. Envoy puts the verified client certificate identity in
+    X-Forwarded-Client-Cert after the mTLS handshake. Outside a mesh the header is absent."""
+    m = SPIFFE.search(headers.get("X-Forwarded-Client-Cert", ""))
+    return m.group(1) if m else ""
+
+
+def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, release="", fault_pct=0.0):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -131,7 +156,7 @@ def make_handler(adj, metrics, log_fmt, out=sys.stdout, token=""):
 
         def do_GET(self):
             if self.path == "/healthz":
-                return self._send(200, {"ok": True})
+                return self._send(200, {"ok": True, "release": release})
             if self.path == "/metrics":
                 return self._send(200, metrics.render().encode(), "text/plain; version=0.0.4")
             self._send(404, {"error": "not found"})
@@ -148,22 +173,40 @@ def make_handler(adj, metrics, log_fmt, out=sys.stdout, token=""):
                     raise ValueError("body must be an object")
             except (ValueError, json.JSONDecodeError) as exc:
                 return self._send(400, {"error": f"bad request: {exc}"})
+            if fault_pct and random.random() * 100 < fault_pct:
+                return self._send(500, {"error": "injected fault for the canary demo"})
             t0 = time.perf_counter()
-            result = adj.adjudicate(claim)
+            try:
+                result = adj.adjudicate(claim)
+            except StoreError as exc:
+                # Without shared history a refill check is a guess, so do not answer.
+                return self._send(503, {"error": f"refill history unavailable: {exc}"})
             metrics.observe(result, time.perf_counter() - t0)
-            # The log carries the outcome and a hashed-free claim id only. No member id, no drug.
-            print(log_line(log_fmt, "claim", claim_id=result["claim_id"], status=result["status"],
-                           reject_code=result.get("reject_code", "")), file=out, flush=True)
+            # The log carries the outcome, the release and the verified caller. No member id, no drug.
+            fields = dict(claim_id=result["claim_id"], status=result["status"], reject_code=result.get("reject_code", ""),
+                          release=release, caller=caller_identity(self.headers))
+            print(log_line(log_fmt, "claim", **fields), file=out, flush=True)
+            if hec:
+                hec.emit({"event": "claim", **fields})
             self._send(200, result)
 
     return Handler
 
 
 def main():
-    adj = Adjudicator(load("members.json"), load("formulary.json"), [tuple(x) for x in load("prior_auths.json")])
-    port = int(os.environ.get("PORT", "8080"))
-    srv = ThreadingHTTPServer(("0.0.0.0", port), make_handler(adj, Metrics(), os.environ.get("LOG_FORMAT", "json"), token=os.environ.get("API_TOKEN", "")))
-    srv.serve_forever()
+    env = os.environ
+    store = RedisStore(env["REDIS_ADDR"]) if env.get("REDIS_ADDR") else MemoryStore()
+    adj = Adjudicator(load("members.json"), load("formulary.json"), [tuple(x) for x in load("prior_auths.json")], store)
+    hec = HecSink(env["HEC_URL"], env.get("HEC_TOKEN", "")) if env.get("HEC_URL") else None
+    port = int(env.get("PORT", "8080"))
+    handler = make_handler(adj, Metrics(hec), env.get("LOG_FORMAT", "json"), token=env.get("API_TOKEN", ""), hec=hec,
+                           release=env.get("RELEASE", ""), fault_pct=float(env.get("FAULT_PCT", "0")))
+    srv = ThreadingHTTPServer(("0.0.0.0", port), handler)
+    try:
+        srv.serve_forever()
+    finally:
+        if hec:
+            hec.close()
 
 
 if __name__ == "__main__":

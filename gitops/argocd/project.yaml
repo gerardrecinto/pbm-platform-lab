@@ -1,0 +1,21 @@
+# A project limits where an app may come from and where it may deploy. Nothing here can touch kube-system.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: pbm, namespace: argocd}
+spec:
+  description: PBM platform lab
+  sourceRepos:
+    - https://github.com/gerardrecinto/pbm-platform-lab
+    - gcr.io/istio-release/charts
+    - https://argoproj.github.io/argo-helm
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: argocd}
+    - {server: https://kubernetes.default.svc, namespace: claims}
+    - {server: https://kubernetes.default.svc, namespace: monitoring}
+    - {server: https://kubernetes.default.svc, namespace: istio-system}
+    - {server: https://kubernetes.default.svc, namespace: argo-rollouts}
+  clusterResourceWhitelist:
+    - {group: "*", kind: "*"}
+  namespaceResourceWhitelist:
+    - {group: "*", kind: "*"}
+  orphanedResources: {warn: true}

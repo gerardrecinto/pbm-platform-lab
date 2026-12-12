@@ -1,0 +1,33 @@
+# The platform components, one Application each. The wave decides the order: Istio CRDs, then the
+# control plane (with Argo Rollouts beside it), then the ingress gateway. The root app waits for each
+# wave to be healthy before it creates the next, which is why Istio is ready before any pod that
+# needs a sidecar exists.
+{{- range .Values.platform }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .name }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ .wave | quote }}
+spec:
+  project: pbm
+  source:
+    repoURL: {{ .repo }}
+    chart: {{ .chart }}
+    targetRevision: {{ .version | quote }}
+    helm:
+      releaseName: {{ .name }}
+      values: |
+        {{- toYaml .values | nindent 8 }}
+  destination: {server: https://kubernetes.default.svc, namespace: {{ .namespace }}}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+    retry: {limit: 5, backoff: {duration: 10s, factor: 2, maxDuration: 2m}}
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions: ['.webhooks[]?.failurePolicy']
+{{- end }}

@@ -26,6 +26,10 @@ kind: ConfigMap
 metadata: {name: vmagent-config, namespace: monitoring}
 data:
   scrape.yml: |
+    # The default is one minute, which leaves a one minute rate() window with one or two samples.
+    # A canary judged on that sees no data for its first minute. 15 seconds gives four.
+    global:
+      scrape_interval: 15s
     scrape_configs:
       - job_name: annotated-pods
         kubernetes_sd_configs: [{role: pod}]
@@ -87,7 +91,7 @@ spec:
       containers:
         - name: vmagent
           image: victoriametrics/vmagent:v1.102.1
-          args: ["-promscrape.config=/etc/vmagent/scrape.yml", "-remoteWrite.url=http://victoriametrics:8428/api/v1/write", "-remoteWrite.tmpDataPath=/tmp/vmagent"]
+          args: ["-promscrape.config=/etc/vmagent/scrape.yml", "-promscrape.configCheckInterval=15s", "-remoteWrite.url=http://victoriametrics:8428/api/v1/write", "-remoteWrite.tmpDataPath=/tmp/vmagent"]
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
           volumeMounts: [{name: cfg, mountPath: /etc/vmagent}, {name: tmp, mountPath: /tmp}]
       volumes: [{name: cfg, configMap: {name: vmagent-config}}, {name: tmp, emptyDir: {}}]

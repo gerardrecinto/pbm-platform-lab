@@ -1,0 +1,38 @@
+name: mesh-demo
+# The whole platform on a throwaway minikube: Argo CD builds Istio, Argo Rollouts, monitoring and the
+# app from this branch, then the script checks mTLS, shared refill history, HEC log shipping and a
+# canary that rolls itself back. About 20 minutes, so it runs on demand and when the delivery files change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["deploy/**", "gitops/**", "scripts/mesh-demo.sh", "app/**", ".github/workflows/mesh-demo.yml"]
+  pull_request:
+    paths: ["deploy/**", "gitops/**", "scripts/mesh-demo.sh", ".github/workflows/mesh-demo.yml"]
+permissions: {contents: read}
+jobs:
+  mesh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: medyagh/setup-minikube@latest
+        with: {start: false}
+      - name: istioctl
+        run: |
+          curl -sL https://istio.io/downloadIstio | ISTIO_VERSION=1.30.8 sh -
+          echo "$PWD/istio-1.30.8/bin" >> "$GITHUB_PATH"
+      - name: Run the demo against this branch
+        env:
+          REVISION: ${{ github.head_ref || github.ref_name }}
+          RECORD: ${{ runner.temp }}/rollout.jsonl
+        run: ./scripts/mesh-demo.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: rollout-timeline, path: "${{ runner.temp }}/rollout.jsonl", if-no-files-found: ignore}
+      - name: Why it failed
+        if: failure()
+        run: |
+          kubectl --context pbm-mesh -n argocd get applications || true
+          kubectl --context pbm-mesh get pods -A || true
