@@ -15,6 +15,8 @@ STAGE=${STAGE:-all}
 K="kubectl --context $P"
 WORK=$(mktemp -d)
 RECORD=${RECORD:-}
+BAD=${BAD:-v2}      # release label for the failing canary
+GOOD=${GOOD:-v3}    # release label for the healthy one. Both must differ from the current release.
 PF=""
 REC=""
 ok()   { printf '  PASS  %s\n' "$*"; }
@@ -153,8 +155,8 @@ except Exception:
       sleep 3
     done ) &
   REC=$!
-  setrel v2 30
-  echo "  v2 pushed with 30% injected failures; watching"
+  setrel "$BAD" 30
+  echo "  $BAD pushed with 30% injected failures; watching"
   ph=""
   for i in $(seq 1 90); do
     ph=$($K -n claims get rollout adjudicator -o jsonpath='{.status.phase}' 2>/dev/null || true)
@@ -170,7 +172,7 @@ except Exception:
   [ "${w:-0}" = 0 ] && ok "traffic is back at 100% on the stable version" || fail "canary still has $w% of traffic"
 
   step "canary: a good release should be promoted"
-  setrel v3 0
+  setrel "$GOOD" 0
   for i in $(seq 1 90); do
     ph=$($K -n claims get rollout adjudicator -o jsonpath='{.status.phase}' 2>/dev/null || true)
     w=$($K -n claims get vs adjudicator -o jsonpath='{.spec.http[0].route[1].weight}' 2>/dev/null || true)
@@ -178,7 +180,7 @@ except Exception:
     [ "$ph" = Healthy ] && break
     sleep 6
   done
-  [ "$ph" = Healthy ] && ok "v3 passed analysis at 20% and 50% and was promoted" || fail "v3 was not promoted"
+  [ "$ph" = Healthy ] && ok "$GOOD passed analysis at 20% and 50% and was promoted" || fail "$GOOD was not promoted"
   echo "  running releases: $($K -n claims get pods -l app=adjudicator -o jsonpath='{.items[*].metadata.labels.release-label}')"
   kill $REC 2>/dev/null || true
   if [ -n "$RECORD" ]; then cp "$rec" "$RECORD"; echo "  timeline saved to $RECORD"; fi

@@ -26,11 +26,11 @@ spec:
         - setWeight: 20
         - analysis:
             templates: [{templateName: success-rate}]
-            args: [{name: service, value: {{ .Release.Name }}-canary}]
+            args: [{name: service, value: {{ .Release.Name }}-canary}, {name: release, value: {{ .Values.release | quote }}}]
         - setWeight: 50
         - analysis:
             templates: [{templateName: success-rate}]
-            args: [{name: service, value: {{ .Release.Name }}-canary}]
+            args: [{name: service, value: {{ .Release.Name }}-canary}, {name: release, value: {{ .Values.release | quote }}}]
 {{- else }}
 apiVersion: apps/v1
 kind: Deployment

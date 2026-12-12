@@ -3,6 +3,7 @@ metadata:
   labels:
     app: {{ .Release.Name }}
     release-label: {{ .Values.release | quote }}
+    service.istio.io/canonical-revision: {{ .Values.release | quote }}   # Istio puts this on every Envoy metric
   annotations:
     prometheus.io/scrape: "true"
     prometheus.io/port: "8080"
