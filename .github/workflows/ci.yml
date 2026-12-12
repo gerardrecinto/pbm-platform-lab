@@ -12,6 +12,7 @@ jobs:
         with: {python-version: "3.13"}
       - run: python -m unittest -v
         working-directory: app
+      - run: ./scripts/parity.sh
       - uses: azure/setup-helm@v4
       - run: helm lint deploy/helm/adjudicator
   scan:

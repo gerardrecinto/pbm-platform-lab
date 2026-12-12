@@ -1,0 +1,15 @@
+[
+ {"member_id":"M1001","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":100},
+ {"member_id":"M1001","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":110},
+ {"member_id":"M1001","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":123},
+ {"member_id":"M1003","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":100},
+ {"member_id":"nope","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":100},
+ {"member_id":"M1001","ndc":"00000000505","quantity":30,"days_supply":30,"date_of_service":100},
+ {"member_id":"M1001","ndc":"99999999999","quantity":30,"days_supply":30,"date_of_service":100},
+ {"member_id":"M1001","ndc":"00000000404","quantity":4,"days_supply":28,"date_of_service":100},
+ {"member_id":"M1002","ndc":"00000000404","quantity":4,"days_supply":28,"date_of_service":100},
+ {"member_id":"M1002","ndc":"00000000404","quantity":5,"days_supply":28,"date_of_service":200},
+ {"member_id":"M1001","ndc":"00000000202","quantity":31,"days_supply":30,"date_of_service":100},
+ {"member_id":"M1001","ndc":"00000000303","quantity":0,"days_supply":30,"date_of_service":100},
+ {"member_id":"M1001","ndc":"00000000303","quantity":30,"days_supply":30,"date_of_service":100}
+]

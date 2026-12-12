@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pbm-platform-lab: a pharmacy claim platform, delivered with GitOps</title>
+<meta name="description" content="A synthetic pharmacy claim adjudicator delivered with Helm, Flux or Argo CD, VictoriaMetrics and a scanning pipeline. Run it on kind in one command.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232dd4bf'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--line:#22304d;--text:#e6edf7;--mute:#93a4c3;--teal:#2dd4bf;--amber:#fbbf24;--red:#f87171;--blue:#60a5fa}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--teal)}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+header.top b{letter-spacing:.02em}header.top a{color:var(--mute);text-decoration:none;margin-left:20px;font-size:14px}header.top a:hover{color:var(--text)}
+.hero{padding:56px 0 24px;position:relative}
+.hero::before{content:"";position:absolute;inset:-80px -20% auto -20%;height:420px;background:radial-gradient(60% 60% at 30% 30%,rgba(45,212,191,.16),transparent 70%),radial-gradient(50% 50% at 80% 20%,rgba(96,165,250,.14),transparent 70%);pointer-events:none;animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(30px,12px,0) scale(1.06)}}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.05;margin:0 0 16px;letter-spacing:-.02em;position:relative}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--teal),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:19px;color:var(--mute);max-width:680px;position:relative}
+.cmd{position:relative;margin:28px 0 8px;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.cmd pre{margin:0;flex:1 1 420px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font-size:14px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--teal);color:#06231f;border:0;border-radius:10px;padding:0 18px;font-weight:600}
+.btn:hover{filter:brightness(1.08)}
+section{padding:56px 0 8px}
+h2{font-size:28px;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 24px;max-width:700px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.scen{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.scen button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;transition:.15s}
+.scen button:hover{border-color:var(--teal)}.scen button[aria-pressed=true]{background:rgba(45,212,191,.14);border-color:var(--teal)}
+.lane{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:34px 0 10px}
+.lane::before{content:"";position:absolute;left:4%;right:4%;top:50%;height:2px;background:var(--line);z-index:0}
+.gate{position:relative;z-index:1;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:14px 6px;text-align:center;font-size:13px;color:var(--mute);transition:.25s}
+.gate small{display:block;font-size:11px;opacity:.7}
+.gate.pass{border-color:var(--teal);color:var(--text);box-shadow:0 0 0 4px rgba(45,212,191,.10)}
+.gate.fail{border-color:var(--red);color:var(--text);box-shadow:0 0 0 4px rgba(248,113,113,.14)}
+.token{position:absolute;top:50%;left:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--amber);box-shadow:0 0 18px var(--amber);z-index:2;transition:left .55s cubic-bezier(.5,.1,.2,1),background .2s,box-shadow .2s;opacity:0}
+.out{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.out pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;min-height:96px;overflow:auto;white-space:pre-wrap}
+.out h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 6px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:relative}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative;opacity:.45;animation:lit 8s infinite}
+.step:nth-child(1){animation-delay:0s}.step:nth-child(2){animation-delay:2s}.step:nth-child(3){animation-delay:4s}.step:nth-child(4){animation-delay:6s}
+@keyframes lit{0%,24%{opacity:1;border-color:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.10)}30%,100%{opacity:.45;border-color:var(--line);box-shadow:none}}
+.step b{display:block;margin-bottom:4px}.step span{font-size:13px;color:var(--mute)}
+.pods{display:flex;gap:8px;margin-top:10px}.pod{width:22px;height:22px;border-radius:6px;background:var(--line)}
+.step:nth-child(4) .pod{animation:roll 8s infinite}.step:nth-child(4) .pod:nth-child(2){animation-delay:.5s}
+@keyframes roll{0%,70%{background:var(--line)}78%,100%{background:var(--teal)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.grid .card h3{margin:0 0 6px;font-size:16px}.grid .card p{margin:0;color:var(--mute);font-size:14px}
+.tag{font-size:12px;color:var(--teal);font-family:ui-monospace,monospace}
+ul.lim{color:var(--mute);padding-left:20px}ul.lim li{margin:6px 0}
+footer{padding:48px 0 64px;color:var(--mute);font-size:14px}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
+@media(max-width:720px){.lane{grid-template-columns:repeat(5,minmax(70px,1fr));overflow-x:auto}.out,.flow{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.step{opacity:1}}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><b>pbm-platform-lab</b><nav><a href="#try">Try a claim</a><a href="#gitops">Delivery</a><a href="#stack">Stack</a><a href="#limits">Limits</a><a href="https://github.com/gerardrecinto/pbm-platform-lab">GitHub</a></nav></header>
+
+  <div class="hero">
+    <h1>A pharmacy claim platform,<br><em>delivered like production.</em></h1>
+    <p class="lead">A claim adjudicator with Helm, Flux or Argo CD, VictoriaMetrics, and a pipeline that scans before it ships. All data is synthetic. One command runs the whole thing on a local kind cluster.</p>
+    <div class="cmd">
+      <pre id="cmd">git clone https://github.com/gerardrecinto/pbm-platform-lab &amp;&amp; cd pbm-platform-lab &amp;&amp; ./scripts/e2e.sh</pre>
+      <button class="btn" id="copy" type="button">Copy</button>
+    </div>
+  </div>
+
+  <section id="try" class="reveal">
+    <h2>Send a claim through the five gates</h2>
+    <p class="sub">The same rules the service runs. Pick a claim and watch where it stops. A script checks that this page and the Python service give the same answer for 13 claims.</p>
+    <div class="card">
+      <div class="scen" id="scen" role="group" aria-label="Sample claims"></div>
+      <div class="lane" id="lane" aria-live="polite"><div class="token" id="token"></div></div>
+      <div class="out">
+        <div><h3>Claim</h3><pre id="req"></pre></div>
+        <div><h3>Answer</h3><pre id="res"></pre></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="gitops" class="reveal">
+    <h2>From commit to running pods</h2>
+    <p class="sub">A change merges to <code>main</code>, the pipeline scans and tests it, and the cluster pulls it. Nobody runs <code>kubectl apply</code>.</p>
+    <div class="flow">
+      <div class="step"><b>1. Merge</b><span>Pull request passes tests, Trivy, Semgrep and Gitleaks.</span></div>
+      <div class="step"><b>2. Image</b><span>The pipeline runs a kind end-to-end test, then pushes the image.</span></div>
+      <div class="step"><b>3. Reconcile</b><span>Flux or Argo CD sees the new revision and renders the Helm chart.</span></div>
+      <div class="step"><b>4. Roll out</b><span>Pods replace one at a time behind a disruption budget.<div class="pods"><i class="pod"></i><i class="pod"></i></div></span></div>
+    </div>
+  </section>
+
+  <section id="stack" class="reveal">
+    <h2>What is in the repo</h2>
+    <p class="sub">Each piece is there because a platform team that runs claims on its own Kubernetes needs it.</p>
+    <div class="grid">
+      <div class="card"><span class="tag">deploy/helm</span><h3>Helm chart</h3><p>Non-root, read-only filesystem, no capabilities, network policy, PodDisruptionBudget.</p></div>
+      <div class="card"><span class="tag">gitops/</span><h3>Flux and Argo CD</h3><p>The same release written both ways. The Flux file passes a server dry run against the real CRDs.</p></div>
+      <div class="card"><span class="tag">observability/</span><h3>VictoriaMetrics</h3><p>vmagent scrapes annotated pods, vmalert fires on reject rate, latency and a missing service.</p></div>
+      <div class="card"><span class="tag">.github/workflows</span><h3>Scanning pipeline</h3><p>Trivy for config and files, Semgrep for code, Gitleaks for secrets, then the end-to-end run.</p></div>
+      <div class="card"><span class="tag">docs/</span><h3>HIPAA mapping</h3><p>Each technical safeguard, what covers it, and the gap that remains.</p></div>
+      <div class="card"><span class="tag">app/</span><h3>The service</h3><p>Python standard library. 12 tests, including 20 threads racing for one refill.</p></div>
+    </div>
+  </section>
+
+  <section id="limits" class="reveal">
+    <h2>What it does not do</h2>
+    <ul class="lim">
+      <li>Refill history is in memory in each pod, so two replicas do not share it.</li>
+      <li>No TLS in the lab. Put it behind an ingress or a mesh.</li>
+      <li>Splunk output is the HEC envelope, checked as text, not sent to a Splunk instance.</li>
+      <li>The GitOps files were validated, not synced from a live cluster.</li>
+    </ul>
+  </section>
+
+  <footer>Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>. Synthetic data only. Not certified for HIPAA or anything else.</footer>
+</div>
+
+<script src="rules.js"></script>
+<script>
+const SCENARIOS = [
+  {name: "Paid, tier 1", c: {member_id: "M1001", ndc: "00000000101", quantity: 30, days_supply: 30, date_of_service: 100}},
+  {name: "Member not active", c: {member_id: "M1003", ndc: "00000000101", quantity: 30, days_supply: 30, date_of_service: 100}},
+  {name: "Drug not covered", c: {member_id: "M1001", ndc: "00000000505", quantity: 30, days_supply: 30, date_of_service: 100}},
+  {name: "Needs prior auth", c: {member_id: "M1001", ndc: "00000000404", quantity: 4, days_supply: 28, date_of_service: 100}},
+  {name: "Prior auth on file", c: {member_id: "M1002", ndc: "00000000404", quantity: 4, days_supply: 28, date_of_service: 100}},
+  {name: "Over quantity limit", c: {member_id: "M1001", ndc: "00000000202", quantity: 31, days_supply: 30, date_of_service: 100}},
+  {name: "Refill too soon", c: {member_id: "M1001", ndc: "00000000303", quantity: 30, days_supply: 30, date_of_service: 110}, prior: {date: 100, days: 30}},
+];
+const $ = id => document.getElementById(id);
+const lane = $("lane"), token = $("token");
+const gateEls = GATES.map(g => { const d = document.createElement("div"); d.className = "gate"; d.innerHTML = g + "<small>gate</small>"; lane.appendChild(d); return d; });
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+let run = 0;
+async function play(i) {
+  const my = ++run, s = SCENARIOS[i];
+  document.querySelectorAll("#scen button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  gateEls.forEach(g => g.className = "gate");
+  const last = {}; if (s.prior) last[s.c.member_id + "|" + s.c.ndc] = s.prior;
+  const {gate, result} = adjudicate(s.c, last);
+  $("req").textContent = JSON.stringify(s.c, null, 1);
+  $("res").textContent = "";
+  token.style.opacity = 1; token.style.background = "var(--amber)"; token.style.boxShadow = "0 0 18px var(--amber)";
+  token.style.transition = "none"; token.style.left = "0"; void token.offsetWidth; token.style.transition = "";
+  const stop = gate === -1 ? GATES.length - 1 : gate;
+  for (let k = 0; k <= stop; k++) {
+    if (my !== run) return;
+    const r = gateEls[k].getBoundingClientRect(), l = lane.getBoundingClientRect();
+    token.style.left = (r.left - l.left + r.width / 2) + "px";
+    await wait(600);
+    if (my !== run) return;
+    const failed = k === gate;
+    gateEls[k].className = "gate " + (failed ? "fail" : "pass");
+    if (failed) { token.style.background = "var(--red)"; token.style.boxShadow = "0 0 18px var(--red)"; }
+    else if (k === stop) { token.style.background = "var(--teal)"; token.style.boxShadow = "0 0 18px var(--teal)"; }
+  }
+  $("res").textContent = JSON.stringify(result, null, 1);
+}
+SCENARIOS.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = s.name; b.onclick = () => play(i); $("scen").appendChild(b); });
+play(0);
+$("copy").onclick = async () => { await navigator.clipboard.writeText($("cmd").textContent); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy", 1500); };
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), {threshold: .12});
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+setTimeout(() => document.querySelectorAll(".reveal").forEach(el => el.classList.add("in")), 2500);
+</script>
+</body>
+</html>
