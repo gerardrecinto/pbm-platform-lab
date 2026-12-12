@@ -15,6 +15,11 @@ jobs:
       - run: ./scripts/parity.sh
       - uses: azure/setup-helm@v4
       - run: helm lint deploy/helm/adjudicator
+      - run: helm lint deploy/helm/adjudicator -f deploy/helm/adjudicator/values-mesh.yaml
+      - name: Render everything Argo CD would apply
+        run: |
+          helm template adjudicator deploy/helm/adjudicator -f deploy/helm/adjudicator/values-mesh.yaml > /dev/null
+          helm template pbm-apps gitops/argocd/apps | grep -c '^kind: Application' | grep -q '^7$'
   scan:
     runs-on: ubuntu-latest
     steps:

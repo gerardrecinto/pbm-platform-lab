@@ -20,7 +20,7 @@ platform:
     version: 1.30.8
     namespace: istio-system
     wave: 1
-    values: {pilot: {resources: {requests: {cpu: 50m, memory: 192Mi}}}}
+    values: {autoscaleEnabled: false, pilot: {resources: {requests: {cpu: 50m, memory: 192Mi}}}}
   - name: argo-rollouts
     chart: argo-rollouts
     repo: https://argoproj.github.io/argo-helm
@@ -34,4 +34,4 @@ platform:
     version: 1.30.8
     namespace: istio-system
     wave: 2
-    values: {service: {type: ClusterIP}, resources: {requests: {cpu: 20m, memory: 64Mi}}}
+    values: {service: {type: ClusterIP}, autoscaling: {enabled: false}, resources: {requests: {cpu: 20m, memory: 64Mi}}}
