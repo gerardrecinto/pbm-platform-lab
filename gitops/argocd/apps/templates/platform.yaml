@@ -12,9 +12,9 @@ spec:
   generators:
     - list:
         elements:
-          - {name: istio-base, chart: base, repo: "https://istio-release.storage.googleapis.com/charts", version: 1.30.8, namespace: istio-system, wave: "0", values: "{}"}
-          - {name: istiod, chart: istiod, repo: "https://istio-release.storage.googleapis.com/charts", version: 1.30.8, namespace: istio-system, wave: "1", values: "{pilot: {resources: {requests: {cpu: 50m, memory: 192Mi}}}}"}
-          - {name: istio-ingress, chart: gateway, repo: "https://istio-release.storage.googleapis.com/charts", version: 1.30.8, namespace: istio-system, wave: "2", values: "{service: {type: ClusterIP}, resources: {requests: {cpu: 20m, memory: 64Mi}}}"}
+          - {name: istio-base, chart: base, repo: "gcr.io/istio-release/charts", version: 1.30.8, namespace: istio-system, wave: "0", values: "{}"}
+          - {name: istiod, chart: istiod, repo: "gcr.io/istio-release/charts", version: 1.30.8, namespace: istio-system, wave: "1", values: "{pilot: {resources: {requests: {cpu: 50m, memory: 192Mi}}}}"}
+          - {name: istio-ingress, chart: gateway, repo: "gcr.io/istio-release/charts", version: 1.30.8, namespace: istio-system, wave: "2", values: "{service: {type: ClusterIP}, resources: {requests: {cpu: 20m, memory: 64Mi}}}"}
           - {name: argo-rollouts, chart: argo-rollouts, repo: "https://argoproj.github.io/argo-helm", version: 2.43.12, namespace: argo-rollouts, wave: "1", values: "{installCRDs: true, controller: {resources: {requests: {cpu: 10m, memory: 48Mi}}}}"}
   template:
     metadata:

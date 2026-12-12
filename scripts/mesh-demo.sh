@@ -40,7 +40,7 @@ setup() {
   $K -n istio-system create secret tls claims-tls --cert="$WORK/tls.crt" --key="$WORK/tls.key" --dry-run=client -o yaml | $K apply -f - >/dev/null
   cp "$WORK/tls.crt" /tmp/pbm-mesh-ca.crt
   step "hand everything to argo cd (revision $REVISION)"
-  $K apply -f gitops/argocd/project.yaml
+  $K apply -f gitops/argocd/project.yaml -f gitops/argocd/bootstrap/repos.yaml
   sed -e "s|targetRevision: main|targetRevision: $REVISION|" -e "s|{name: revision, value: main}|{name: revision, value: $REVISION}|" \
       -e "s|value: ghcr.io/gerardrecinto/pbm-platform-lab|value: adjudicator|" -e "s|{name: image.tag, value: latest}|{name: image.tag, value: local}|" \
       gitops/argocd/root.yaml | $K apply -f -
