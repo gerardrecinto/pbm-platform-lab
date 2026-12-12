@@ -33,7 +33,9 @@ echo "shared refill history across ${pods[0]} and ${pods[1]}: ok"
 # The collector must have received the claim logs over HEC.
 got=0
 for i in $(seq 1 20); do
-  kubectl -n claims logs deploy/adjudicator-collector 2>/dev/null | grep -q 'claim_id' && { got=1; break; }
+  logs=$(kubectl -n claims logs deploy/adjudicator-collector 2>/dev/null || true)
+  # A here-string, not a pipe: grep -q exits early and pipefail would count the writer's SIGPIPE as a failure.
+  grep -q 'claim_id' <<<"$logs" && { got=1; break; }
   curl -s localhost:18081/claim -d '{"claim_id":"hec-'$i'","member_id":"M1001","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":'$((9000+i*100))'}' >/dev/null
   sleep 2
 done

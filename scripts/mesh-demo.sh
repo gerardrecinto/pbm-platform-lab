@@ -128,7 +128,7 @@ PY
   step "claim logs reach the HEC endpoint with the verified caller"
   sleep 4
   logs=$($K -n claims logs deploy/adjudicator-collector --tail=400)
-  if echo "$logs" | grep -q "claim_id" && echo "$logs" | grep -q "spiffe://cluster.local/ns/claims/sa/loadgen"; then
+  if grep -q "claim_id" <<<"$logs" && grep -q "spiffe://cluster.local/ns/claims/sa/loadgen" <<<"$logs"; then
     ok "events arrived over HEC and carry the caller identity taken from the mTLS certificate"
   else
     fail "no HEC events with a caller identity"
