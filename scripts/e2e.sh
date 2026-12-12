@@ -31,8 +31,13 @@ curl -s localhost:18081/claim -d '{"claim_id":"s1","member_id":"M1002","ndc":"00
 curl -s localhost:18082/claim -d '{"claim_id":"s2","member_id":"M1002","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":5001}' | grep -q '"reject_code": "79"' || { echo "FAIL: the second replica did not see the first fill"; exit 1; }
 echo "shared refill history across ${pods[0]} and ${pods[1]}: ok"
 # The collector must have received the claim logs over HEC.
-sleep 3
-kubectl -n claims logs deploy/adjudicator-collector | grep -q 'claim_id' || { echo "FAIL: no claim events at the HEC receiver"; exit 1; }
+got=0
+for i in $(seq 1 20); do
+  kubectl -n claims logs deploy/adjudicator-collector 2>/dev/null | grep -q 'claim_id' && { got=1; break; }
+  curl -s localhost:18081/claim -d '{"claim_id":"hec-'$i'","member_id":"M1001","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":'$((9000+i*100))'}' >/dev/null
+  sleep 2
+done
+[ "$got" = 1 ] || { echo "FAIL: no claim events at the HEC receiver"; kubectl -n claims logs deploy/adjudicator-collector --tail=20; kubectl -n claims logs "${pods[0]}" -c adjudicator --tail=10; exit 1; }
 echo "HEC receiver got the claim logs: ok"
 kubectl -n monitoring rollout status deploy/victoriametrics deploy/vmagent deploy/vmalert --timeout=120s
 kubectl -n monitoring port-forward svc/victoriametrics 18428:8428 >/dev/null 2>&1 &
