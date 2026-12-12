@@ -24,20 +24,48 @@ curl -s localhost:8080/claim -d '{"claim_id":"c1","member_id":"M1001","ndc":"000
 {"claim_id": "c1", "status": "paid", "tier": 1, "copay": 5.0}
 ```
 
+## Run it on minikube with Argo CD, Istio and a canary
+
+The kind run above is the fast check. This one puts the whole platform on a local minikube cluster: Argo CD builds Istio, Argo Rollouts, the monitoring stack and the app from git, then the script proves mutual TLS, shared refill history, log shipping and a canary that rolls itself back.
+
+```
+git clone https://github.com/gerardrecinto/pbm-platform-lab && cd pbm-platform-lab
+./scripts/mesh-demo.sh
+```
+
+Needs Docker with about 5 GB free, minikube, kubectl, helm, istioctl, openssl and curl. It takes about 25 minutes the first time, mostly image pulls. The same script runs in GitHub Actions on a throwaway cluster (`mesh-demo.yml`).
+
+What it checks, in order:
+
+| Check | What you see |
+|---|---|
+| TLS at the gateway | A claim over HTTPS through the Istio ingress gateway is paid |
+| Shared refill history | A first fill, then 12 early refills: all rejected with code 79 whichever replica answers |
+| mTLS | A pod with no sidecar is refused (connection reset). A pod in the mesh with the wrong service account gets 403. The allowed one gets 200. The pod's certificate is `spiffe://cluster.local/ns/claims/sa/adjudicator` |
+| Log shipping | Claim logs reach an HEC receiver and carry the caller identity read from the certificate |
+| Bad canary | Release v2 fails 30% of claims on purpose. Argo Rollouts sends it 20%, then 50%; the analysis reads Envoy's success rate and aborts. Traffic returns to the stable version |
+| Good canary | Release v3 passes at 20% and 50% and is promoted |
+
+The canary analysis let v2 through at 20% (it read 1.0 three times) and caught it at 50% (0.705, matching the 30% injected). The likely cause is a low request rate and a one-minute rate window. I have not tested a fix.
+
 ## What is in here
 
 | Path | What it is |
 |---|---|
-| `app/` | The adjudicator. Python standard library, 12 tests. |
+| `app/` | The adjudicator. Python standard library. Shared refill history in Redis (`store.py`), HEC log sender (`hec.py`), 23 tests. |
 | `deploy/helm/adjudicator` | Chart with a PodDisruptionBudget, a network policy and a locked-down pod. |
-| `gitops/flux`, `gitops/argocd` | The same release as a Flux HelmRelease and as an Argo CD Application. The Flux file passes a server dry run against the real Flux CRDs. |
+| `gitops/flux` | The release as a Flux HelmRelease. Passes a server dry run against the real Flux CRDs. |
+| `gitops/argocd` | A root app of apps. A Helm chart renders the child Applications with sync waves (Istio, Rollouts, monitoring, mesh policy, app), an AppProject, a custom health check so the parent waits, and `ignoreDifferences` so Argo CD does not undo the traffic weights Rollouts writes. Synced from a live minikube cluster. |
+| `deploy/mesh` | Namespace with sidecar injection, STRICT mTLS, deny-by-default authorization, one allow policy per workload, and the TLS gateway |
 | `observability/stack.yaml` | VictoriaMetrics, vmagent scraping annotated pods, vmalert with three rules. |
 | `.github/workflows/ci.yml` | Tests, Helm lint, Trivy, Semgrep, Gitleaks, a kind end-to-end run, then the image push. |
 | `docs/hipaa-mapping.md` | The HIPAA technical safeguards, mapped to what exists and what does not. |
 
 ## Limits
 
-- Refill history lives in memory in each pod. Two replicas do not share it. A real system needs a shared store.
-- No TLS in the lab. Put it behind an ingress or a mesh.
-- Splunk output is the HEC envelope format, tested against a string check, not against a Splunk instance.
-- The Flux and Argo CD files point at this repo and the image the pipeline pushes. They were validated, not synced from a live cluster.
+- Refill history is in one Redis with no persistence and no replica. If Redis is down, claims get a 503 instead of a guess.
+- The gateway certificate is self-signed and made by the script. A real setup uses cert-manager with an issuer.
+- The HEC receiver is the OpenTelemetry Collector's `splunk_hec` receiver. It speaks the same protocol as Splunk but does not check the token, so this proves the protocol and my sender, not Splunk's behavior.
+- The mesh namespace warns on pod security instead of enforcing it, because Istio's init container needs `NET_ADMIN`. Istio CNI is the way back to enforcing; I have not tried it.
+- The Argo CD setup was synced from a live minikube cluster, once on one laptop, and in CI on a throwaway cluster. It needs internet access to read this repository and pull charts and images. Istio's own chart repository on Google Cloud Storage now returns 403, so the charts come from Istio's OCI registry.
+- The canary analysis missed the bad release at the 20% step (see above).
