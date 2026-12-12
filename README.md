@@ -33,7 +33,7 @@ git clone https://github.com/gerardrecinto/pbm-platform-lab && cd pbm-platform-l
 ./scripts/mesh-demo.sh
 ```
 
-Needs Docker with about 5 GB free, minikube, kubectl, helm, istioctl, openssl and curl. It takes about 25 minutes the first time, mostly image pulls. The same script runs in GitHub Actions on a throwaway cluster (`mesh-demo.yml`).
+Needs Docker with about 5 GB free, minikube, kubectl, helm, istioctl, openssl and curl. It takes about 10 minutes on a GitHub Actions runner, where the same script runs on a throwaway cluster (`mesh-demo.yml`). Expect longer on a laptop with a cold image cache, mostly image pulls.
 
 What it checks, in order:
 
