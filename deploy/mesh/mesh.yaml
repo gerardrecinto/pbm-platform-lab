@@ -5,7 +5,10 @@ metadata:
   name: claims
   labels:
     istio-injection: enabled
-    pod-security.kubernetes.io/enforce: baseline
+    # Istio's init container needs NET_ADMIN, which "baseline" refuses. Warn and audit so the gap is visible;
+    # the fix that lets this namespace enforce again is the Istio CNI plugin.
+    pod-security.kubernetes.io/warn: baseline
+    pod-security.kubernetes.io/audit: baseline
 ---
 # Only mutual TLS: a plaintext connection to any pod in the namespace is refused.
 apiVersion: security.istio.io/v1
