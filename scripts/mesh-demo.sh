@@ -83,7 +83,7 @@ checks() {
   echo "  $out"
   echo "$out" | grep -q '"status"' && ok "HTTPS to the gateway, then mTLS to the pod" || fail "no answer through the gateway"
   code=$(gw -o /dev/null -w '%{http_code}' https://claims.pbm.local:8443/metrics || true)
-  [ "$code" = 404 ] && ok "paths outside the allow list (/metrics) are not routed from outside" || fail "/metrics answered $code"
+  [ "$code" = 403 ] && ok "paths outside the allow list (/metrics) are denied by the authorization policy (403)" || fail "/metrics answered $code"
 
   step "refill history is shared by every replica"
   pods=$($K -n claims get pods -l app=adjudicator --field-selector=status.phase=Running -o name | wc -l | tr -d ' ')
@@ -149,7 +149,7 @@ try:
       "canary_weight":s.get("canary",{}).get("weights",{}).get("canary",{}).get("weight",0),
       "stable":s.get("stableRS","")[-5:],"message":s.get("message","")[:90]}))
 except Exception:
-    pass' >> "$rec"
+    pass' >> "$rec" || true
       sleep 3
     done ) &
   REC=$!

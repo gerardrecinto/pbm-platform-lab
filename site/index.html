@@ -59,15 +59,39 @@ footer{padding:48px 0 64px;color:var(--mute);font-size:14px}
 @media(max-width:720px){.lane{grid-template-columns:repeat(5,minmax(70px,1fr));overflow-x:auto}.out,.flow{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.step{opacity:1}}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+.mesh{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+.probe{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative;overflow:hidden;opacity:.35;transform:translateY(8px);transition:opacity .5s,transform .5s,border-color .5s}
+.probe.on{opacity:1;transform:none}.probe.on.ok{border-color:rgba(45,212,191,.6)}.probe.on.deny{border-color:rgba(248,113,113,.6)}
+.probe b{display:block;margin-bottom:6px}.probe code{display:block;background:#0a1020;border-radius:8px;padding:8px 10px;font-size:12.5px;min-height:38px;color:var(--mute)}
+.badge{display:inline-block;margin-top:8px;font-size:12px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.probe.ok .badge{color:var(--teal);border-color:var(--teal)}.probe.deny .badge{color:var(--red);border-color:var(--red)}
+#topo{width:100%;height:auto;display:block;margin:6px 0 2px}
+#topo text{fill:var(--mute);font-size:12px;font-family:ui-monospace,monospace}
+#topo .n{fill:#0a1020;stroke:var(--line);stroke-width:1.5}
+#topo .pulse{fill:var(--teal)}
+.tl{margin-top:8px}.tl svg{width:100%;height:auto;display:block}
+.tl text{fill:var(--mute);font-size:11px;font-family:ui-monospace,monospace}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.ctl button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px}
+.ctl button:hover{border-color:var(--teal)}.ctl span{color:var(--mute);font-size:14px}
+.an{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}.an td,.an th{padding:8px 10px;border-top:1px solid var(--line);text-align:left}
+.an th{color:var(--mute);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.rate{display:inline-block;height:8px;border-radius:4px;background:var(--teal);vertical-align:middle;margin-right:4px}.rate.bad{background:var(--red)}
+.waves{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.wv{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;opacity:.35;transition:.4s}
+.wv.on{opacity:1;border-color:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.10)}
+.wv i{display:block;font-style:normal;color:var(--teal);font-family:ui-monospace,monospace;font-size:12px}.wv span{font-size:13px}
+@media(max-width:720px){.waves{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><b>pbm-platform-lab</b><nav><a href="#try">Try a claim</a><a href="#gitops">Delivery</a><a href="#stack">Stack</a><a href="#limits">Limits</a><a href="https://github.com/gerardrecinto/pbm-platform-lab">GitHub</a></nav></header>
+  <header class="top"><b>pbm-platform-lab</b><nav><a href="#try">Try a claim</a><a href="#waves">Argo CD</a><a href="#mesh">mTLS</a><a href="#canary">Canary</a><a href="#gitops">Delivery</a><a href="#stack">Stack</a><a href="#limits">Limits</a><a href="https://github.com/gerardrecinto/pbm-platform-lab">GitHub</a></nav></header>
 
   <div class="hero">
     <h1>A pharmacy claim platform,<br><em>delivered like production.</em></h1>
-    <p class="lead">A claim adjudicator with Helm, Flux or Argo CD, VictoriaMetrics, and a pipeline that scans before it ships. All data is synthetic. One command runs the whole thing on a local kind cluster.</p>
+    <p class="lead">A claim adjudicator with Helm, Flux or Argo CD, VictoriaMetrics, and a pipeline that scans before it ships. All data is synthetic. Run it on kind in one command, or on minikube with Argo CD, Istio mutual TLS and a canary that rolls itself back.</p>
     <div class="cmd">
       <pre id="cmd">git clone https://github.com/gerardrecinto/pbm-platform-lab &amp;&amp; cd pbm-platform-lab &amp;&amp; ./scripts/e2e.sh</pre>
       <button class="btn" id="copy" type="button">Copy</button>
@@ -111,13 +135,47 @@ footer{padding:48px 0 64px;color:var(--mute);font-size:14px}
     </div>
   </section>
 
+
+  <section id="waves" class="reveal">
+    <h2>One command hands the cluster to Argo CD</h2>
+    <p class="sub">A root Application renders a Helm chart of child Applications. Sync waves put Istio before anything that needs a sidecar, and a custom health check lets the parent wait for each child. Recorded on a local minikube cluster; the sync reported 8 applications Synced and Healthy.</p>
+    <div class="card"><div class="waves" id="wv"></div>
+    <p class="sub" style="margin:14px 0 0">My first version used an ApplicationSet, which creates every app at once, so the waves ordered nothing and the gateway pod started before Istio could inject it. Eight things broke on the way; each is written up in the repo.</p></div>
+  </section>
+
+  <section id="mesh" class="reveal">
+    <h2>Mutual TLS, proven three ways</h2>
+    <p class="sub">TLS ends at the Istio ingress gateway. Inside the cluster every hop is mutual TLS, with deny by default and an allow list of service accounts. These are the real outputs of three throwaway pods and a certificate check.</p>
+    <div class="card">
+      <svg id="topo" viewBox="0 0 860 150" role="img" aria-label="Client to gateway to adjudicator pods to Redis and the HEC collector, all over mutual TLS">
+        <g id="topo-lines" stroke="#22304d" stroke-width="2"></g>
+        <g id="topo-nodes"></g>
+      </svg>
+      <div class="mesh" id="probes"></div>
+      <p class="sub" style="margin:14px 0 0">The pod's own certificate carries <code id="ident"></code>. Claim logs reach the HEC receiver with the caller read from that certificate, and 12 early refills sent through the gateway were rejected by both replicas, because refill history now lives in Redis.</p>
+    </div>
+  </section>
+
+  <section id="canary" class="reveal">
+    <h2>A bad release that rolls itself back</h2>
+    <p class="sub">Argo Rollouts sends 20% of traffic to a new release through Istio, then 50%, and an analysis step reads the success rate from Envoy's own metrics. Release v2 fails 30% of claims on purpose. Release v3 is healthy. This is the recorded run, played back.</p>
+    <div class="card tl">
+      <div class="ctl"><button id="play" type="button">Replay</button><span id="clock" class="tag"></span><span id="state"></span></div>
+      <svg id="tlsvg" viewBox="0 0 860 200" role="img" aria-label="Canary traffic share over time"></svg>
+      <table class="an"><thead><tr><th>Release</th><th>Step</th><th>Success rate seen by Envoy</th><th>Verdict</th></tr></thead><tbody id="an"></tbody></table>
+      <p class="sub" style="margin:14px 0 0">What I did not expect: v2 passed at 20% with a reading of 1.0 three times, and only failed at 50% with 0.705, which matches the 30% injected. With about 2 requests a second reaching the canary, the first 5xx series arrives late in a one-minute rate window. A longer warm-up or a minimum request count would close that gap; I have not tested a change yet.</p>
+    </div>
+  </section>
+
   <section id="limits" class="reveal">
     <h2>What it does not do</h2>
     <ul class="lim">
-      <li>Refill history is in memory in each pod, so two replicas do not share it.</li>
-      <li>No TLS in the lab. Put it behind an ingress or a mesh.</li>
-      <li>Splunk output is the HEC envelope, checked as text, not sent to a Splunk instance.</li>
-      <li>The GitOps files were validated, not synced from a live cluster.</li>
+      <li>One run on one laptop. Timings depend on image pulls, and the demo needs internet access so Argo CD can read this repository.</li>
+      <li>The HEC receiver is the OpenTelemetry Collector, not Splunk, and it does not check the token. It proves the protocol and my sender, not Splunk's behavior.</li>
+      <li>The gateway certificate is self-signed and created by the script. A real setup would use cert-manager with an issuer.</li>
+      <li>The mesh namespace warns on pod security instead of enforcing it, because Istio's init container needs NET_ADMIN. Istio CNI is the fix and I have not tried it.</li>
+      <li>One Redis with no persistence. If it is down, claims get a 503 instead of a guess.</li>
+      <li>The canary analysis missed the bad release at 20% (see above).</li>
     </ul>
   </section>
 
@@ -171,6 +229,57 @@ $("copy").onclick = async () => { await navigator.clipboard.writeText($("cmd").t
 const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), {threshold: .12});
 document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 setTimeout(() => document.querySelectorAll(".reveal").forEach(el => el.classList.add("in")), 2500);
+
+(async () => {
+  let D; try { D = await (await fetch("mesh-run.json")).json(); } catch (e) { return; }
+  const wait2 = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  // waves
+  const wv = $("wv"); D.waves.forEach(w => { const d = document.createElement("div"); d.className = "wv"; d.innerHTML = "<i>wave " + w.wave + "</i><span>" + w.apps.join("<br>") + "</span>"; wv.appendChild(d); });
+  // topology
+  const nodes = [["client",30],["ingress gateway",190],["adjudicator x2",370],["redis",590],["otel collector",740]];
+  const NS = "http://www.w3.org/2000/svg", g = $("topo-nodes"), ln = $("topo-lines");
+  nodes.forEach(([t, x], i) => {
+    const y = i < 3 ? 75 : (i === 3 ? 40 : 110);
+    const r = document.createElementNS(NS, "rect"); r.setAttribute("class", "n"); r.setAttribute("x", x - 8); r.setAttribute("y", y - 22); r.setAttribute("width", i === 0 ? 100 : 130); r.setAttribute("height", 44); r.setAttribute("rx", 10); g.appendChild(r);
+    const tx = document.createElementNS(NS, "text"); tx.setAttribute("x", x + 2); tx.setAttribute("y", y + 4); tx.textContent = t; g.appendChild(tx);
+  });
+  [[130,75,182,75,"TLS"],[322,75,362,75,"mTLS"],[500,75,582,40,"mTLS"],[500,75,732,110,"mTLS"]].forEach(([x1,y1,x2,y2,l]) => {
+    const p = document.createElementNS(NS, "line"); [["x1",x1],["y1",y1],["x2",x2],["y2",y2]].forEach(([k,v]) => p.setAttribute(k,v)); ln.appendChild(p);
+    const t = document.createElementNS(NS, "text"); t.setAttribute("x",(x1+x2)/2 - 12); t.setAttribute("y",(y1+y2)/2 - 6); t.textContent = l; g.appendChild(t);
+    if (!reduce) { const c = document.createElementNS(NS, "circle"); c.setAttribute("r", 4); c.setAttribute("class", "pulse"); const a = document.createElementNS(NS, "animateMotion"); a.setAttribute("dur", "2.4s"); a.setAttribute("repeatCount", "indefinite"); a.setAttribute("path", `M${x1},${y1} L${x2},${y2}`); c.appendChild(a); g.appendChild(c); }
+  });
+  // probes
+  $("ident").textContent = D.identity;
+  const pr = $("probes"); const cards = D.probes.map(p => { const d = document.createElement("div"); d.className = "probe " + (p.expect === "200" ? "ok" : "deny"); d.innerHTML = "<b>" + p.who + "</b><code></code><span class='badge'></span>"; pr.appendChild(d); return [d, p]; });
+  async function runProbes() { for (const [d, p] of cards) { d.classList.remove("on"); d.querySelector("code").textContent = ""; d.querySelector(".badge").textContent = ""; }
+    for (const [d, p] of cards) { d.classList.add("on"); const c = d.querySelector("code"); for (let i = 0; i <= p.saw.length; i++) { c.textContent = p.saw.slice(0, i); if (i % 3 === 0) await wait2(14); } d.querySelector(".badge").textContent = p.expect === "200" ? "allowed" : "refused"; await wait2(350); } }
+  // timeline
+  const T = D.timeline, tmax = T[T.length - 1].t, W = 860, H = 200, X0 = 40, X1 = 840;
+  const px = t => X0 + t / tmax * (X1 - X0), py = w => 160 - w / 100 * 120;
+  const svg = $("tlsvg");
+  let o = "";
+  [0, 20, 50, 100].forEach(w => o += `<line x1="${X0}" x2="${X1}" y1="${py(w)}" y2="${py(w)}" stroke="#22304d"/><text x="6" y="${py(w) + 4}">${w}%</text>`);
+  let path = "", area = "";
+  T.forEach((r, i) => { const x = px(r.t).toFixed(1), y = py(r.weight).toFixed(1); path += (i ? "L" : "M") + x + " " + y; });
+  area = path + `L${px(tmax)} ${py(0)} L${X0} ${py(0)} Z`;
+  o += `<path d="${area}" fill="rgba(251,191,36,.12)"/><path id="tlp" d="${path}" fill="none" stroke="#fbbf24" stroke-width="2.4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${reduce ? 0 : 1}"/>`;
+  // phase strip
+  let seg = 0; for (let i = 1; i <= T.length; i++) if (i === T.length || T[i].phase !== T[seg].phase) { const c = {Healthy: "#2dd4bf", Progressing: "#60a5fa", Degraded: "#f87171"}[T[seg].phase] || "#93a4c3"; o += `<rect x="${px(T[seg].t)}" y="176" width="${Math.max(2, px(T[Math.min(i, T.length - 1)].t) - px(T[seg].t))}" height="8" rx="3" fill="${c}"/>`; seg = i; }
+  o += `<text x="${X0}" y="196">healthy</text><text x="${X0 + 70}" y="196" fill="#60a5fa">progressing</text><text x="${X0 + 160}" y="196">degraded = aborted</text><line id="cur" x1="${X0}" x2="${X0}" y1="30" y2="168" stroke="#e6edf7" stroke-width="1.2" opacity="0"/><text x="${X0}" y="20">canary share of traffic</text>`;
+  svg.innerHTML = o;
+  const an = $("an"); D.analysis.forEach(a => { const tr = document.createElement("tr"); tr.innerHTML = "<td>" + a.release + "</td><td>" + a.step + "</td><td>" + a.rates.map(r => `<span class="rate ${r < .95 ? "bad" : ""}" style="width:${Math.round(r * 60)}px"></span>${r}`).join("  ") + "</td><td>" + a.verdict + "</td>"; an.appendChild(tr); });
+  let tok = 0;
+  async function replay() { const my = ++tok, p = document.getElementById("tlp"), cur = document.getElementById("cur");
+    p.style.transition = "none"; p.style.strokeDashoffset = reduce ? 0 : 1; void p.getBoundingClientRect(); const dur = reduce ? 0 : 9000; p.style.transition = "stroke-dashoffset " + dur + "ms linear"; p.style.strokeDashoffset = 0; cur.setAttribute("opacity", 1);
+    const t0 = performance.now();
+    while (my === tok) { const k = reduce ? 1 : Math.min(1, (performance.now() - t0) / dur), t = k * tmax; const r = T.find(x => x.t >= t) || T[T.length - 1];
+      cur.setAttribute("x1", px(t)); cur.setAttribute("x2", px(t)); $("clock").textContent = Math.round(t) + " s";
+      $("state").textContent = r.phase === "Degraded" ? "analysis failed, rollout aborted" : r.phase === "Healthy" ? "stable" : "canary at " + r.weight + "%";
+      if (k >= 1) break; await new Promise(r => requestAnimationFrame(r)); } }
+  $("play").onclick = replay;
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { if (e.target.id === "mesh") runProbes(); if (e.target.id === "canary") replay(); if (e.target.id === "waves") { [...wv.children].forEach((c, i) => setTimeout(() => c.classList.add("on"), reduce ? 0 : i * 450)); } seen.unobserve(e.target); } }), {threshold: .3});
+  ["waves", "mesh", "canary"].forEach(id => seen.observe($(id)));
+})();
 </script>
 </body>
 </html>
