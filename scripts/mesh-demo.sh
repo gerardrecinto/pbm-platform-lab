@@ -27,7 +27,7 @@ trap 'kill $PF $REC 2>/dev/null || true' EXIT
 setup() {
   step "cluster"
   minikube status -p "$P" >/dev/null 2>&1 || minikube start -p "$P" --driver=docker --cpus=4 --memory=5800 --kubernetes-version=v1.33.1
-  minikube -p "$P" image build -q -t adjudicator:local . >/dev/null
+  minikube -p "$P" image build -t adjudicator:local . >/dev/null
   step "argo cd"
   helm repo add argo https://argoproj.github.io/argo-helm >/dev/null 2>&1 || true
   helm repo update argo >/dev/null
