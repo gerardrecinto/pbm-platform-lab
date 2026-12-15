@@ -4,7 +4,37 @@ A pharmacy claim adjudicator, delivered the way a regulated platform team would:
 
 **Live walkthrough:** https://gerardrecinto.github.io/pbm-platform-lab/
 
-## Run it
+## Try one claim
+
+You need Git, Python 3 and curl. This local run uses synthetic data and does not start Kubernetes.
+
+```bash
+git clone https://github.com/gerardrecinto/pbm-platform-lab && cd pbm-platform-lab
+```
+
+In one terminal, from the repository root:
+
+```bash
+python3 app/adjudicator.py
+```
+
+In a second terminal, from the same directory:
+
+```bash
+curl -sS -X POST http://localhost:8080/claim \
+  -H 'Content-Type: application/json' \
+  -d '{"claim_id":"c1","member_id":"M1001","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":100}'
+```
+
+Expected result:
+
+```json
+{"claim_id": "c1", "status": "paid", "tier": 1, "copay": 5.0}
+```
+
+Stop the server with Ctrl-C. The records are synthetic; this is an interview lab, not a real claims system.
+
+## Run the platform demo
 
 Check the claim rules locally with Git and Python 3.12 or later.
 
@@ -26,7 +56,7 @@ It builds the image, starts a kind cluster, installs the chart and the monitorin
 `POST /claim` checks, in order: member is active (reject 65), drug is on the formulary (70), prior authorization is on file when the drug needs one (75), quantity is within the plan limit (76), and the refill is not too soon (79). Otherwise it is paid with a tier copay. The codes are a small subset of the NCPDP reject codes.
 
 ```
-curl -s localhost:8080/claim -d '{"claim_id":"c1","member_id":"M1001","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":100}'
+curl -sS -X POST localhost:8080/claim -H 'Content-Type: application/json' -d '{"claim_id":"c1","member_id":"M1001","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":100}'
 {"claim_id": "c1", "status": "paid", "tier": 1, "copay": 5.0}
 ```
 
