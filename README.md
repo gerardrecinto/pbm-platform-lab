@@ -6,10 +6,16 @@ A pharmacy claim adjudicator, delivered the way a regulated platform team would:
 
 ## Run it
 
-You need Docker, kind, kubectl and Helm.
+Check the claim rules locally with Git and Python 3.12 or later.
+
+```bash
+git clone https://github.com/gerardrecinto/pbm-platform-lab && cd pbm-platform-lab
+python3 -m unittest discover -s app -p test_adjudicator.py
+```
+
+For the full cluster demo, start Docker and install kind, kubectl and Helm. From the repo root:
 
 ```
-git clone https://github.com/gerardrecinto/pbm-platform-lab && cd pbm-platform-lab
 ./scripts/e2e.sh
 ```
 

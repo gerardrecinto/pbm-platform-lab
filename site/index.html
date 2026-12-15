@@ -57,13 +57,13 @@ ul.lim{color:var(--mute);padding-left:20px}ul.lim li{margin:6px 0}
 footer{padding:48px 0 64px;color:var(--mute);font-size:14px}
 .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
 @media(max-width:720px){.lane{grid-template-columns:repeat(5,minmax(70px,1fr));overflow-x:auto}.out,.flow{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.step{opacity:1}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.step{opacity:1}}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 
 .mesh{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
 .probe{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative;overflow:hidden;opacity:.35;transform:translateY(8px);transition:opacity .5s,transform .5s,border-color .5s}
 .probe.on{opacity:1;transform:none}.probe.on.ok{border-color:rgba(45,212,191,.6)}.probe.on.deny{border-color:rgba(248,113,113,.6)}
-.probe b{display:block;margin-bottom:6px}.probe code{display:block;background:#0a1020;border-radius:8px;padding:8px 10px;font-size:12.5px;min-height:38px;color:var(--mute)}
+.probe b{display:block;margin-bottom:6px}.probe code{overflow-wrap:anywhere;white-space:pre-wrap;display:block;background:#0a1020;border-radius:8px;padding:8px 10px;font-size:12.5px;min-height:38px;color:var(--mute)}
 .badge{display:inline-block;margin-top:8px;font-size:12px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
 .probe.ok .badge{color:var(--teal);border-color:var(--teal)}.probe.deny .badge{color:var(--red);border-color:var(--red)}
 #topo{width:100%;height:auto;display:block;margin:6px 0 2px}
@@ -83,32 +83,73 @@ footer{padding:48px 0 64px;color:var(--mute);font-size:14px}
 .wv.on{opacity:1;border-color:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.10)}
 .wv i{display:block;font-style:normal;color:var(--teal);font-family:ui-monospace,monospace;font-size:12px}.wv span{font-size:13px}
 @media(max-width:720px){.waves{grid-template-columns:repeat(2,1fr)}}
+
+:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+a{color:var(--teal)}
+.refill{padding:16px;border-left:3px solid var(--teal);background:#0b1628}
+.refill input{width:100%;accent-color:var(--teal);min-height:32px;cursor:pointer}
+#decision{display:block;font-size:1.1rem;font-weight:650;margin:16px 0}
+.token{top:0;transition-duration:.23s}
+.gate small{opacity:1}
+@media(max-width:760px){
+ header.top{display:block}header.top nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+ header.top a{margin:0}.wrap{padding:0 14px}.hero{padding-top:20px}
+ .lane{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;overflow:visible}
+ #ident{overflow-wrap:anywhere}.an{display:block;overflow-x:auto}.an td,.an th{padding:6px 4px}
+ .mesh{grid-template-columns:minmax(0,1fr)}.probe{min-width:0}
+ .gate{font-size:11px;padding:12px 1px;overflow-wrap:anywhere;border-radius:6px}
+ .gate small{font-size:10px}.card{padding:12px;min-width:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .gate.pass,.gate.fail{animation:mark .3s ease-out}
+ @keyframes mark{50%{transform:translateY(-4px)}}
+}
 </style>
+<noscript><style>.reveal,.step{opacity:1;transform:none}#try .card,#copy,.ctl,.lane{display:none}</style></noscript>
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><b>pbm-platform-lab</b><nav><a href="#try">Try a claim</a><a href="#waves">Argo CD</a><a href="#mesh">mTLS</a><a href="#canary">Canary</a><a href="#gitops">Delivery</a><a href="#stack">Stack</a><a href="#limits">Limits</a><a href="https://github.com/gerardrecinto/pbm-platform-lab">GitHub</a></nav></header>
+  <header class="top"><b>pbm-platform-lab</b><nav><a href="#try">Try a claim</a><a href="#waves">Argo CD</a><a href="#mesh">mTLS</a><a href="#canary">Canary</a><a href="#gitops">Delivery</a><a href="#stack">Stack</a><a href="#sources">Open source</a><a href="#limits">Limits</a><a href="https://github.com/gerardrecinto/pbm-platform-lab">GitHub</a></nav></header>
 
   <div class="hero">
-    <h1>A pharmacy claim platform,<br><em>delivered like production.</em></h1>
-    <p class="lead">A claim adjudicator with Helm, Flux or Argo CD, VictoriaMetrics, and a pipeline that scans before it ships. All data is synthetic. Run it on kind in one command, or on minikube with Argo CD, Istio mutual TLS and a canary that rolls itself back.</p>
+    <h1>Why was the claim rejected?<br><em>Follow the decision.</em></h1>
+    <p class="lead">I built a pharmacy benefit manager (PBM) demo with synthetic claims. Try a refill one day early, then move it forward. You can also <a href="#canary">watch a bad release roll back</a>.</p>
     <div class="cmd">
-      <pre id="cmd">git clone https://github.com/gerardrecinto/pbm-platform-lab &amp;&amp; cd pbm-platform-lab &amp;&amp; ./scripts/e2e.sh</pre>
+      <pre id="cmd">git clone https://github.com/gerardrecinto/pbm-platform-lab &amp;&amp; cd pbm-platform-lab &amp;&amp; python3 -m unittest discover -s app -p test_adjudicator.py</pre>
       <button class="btn" id="copy" type="button">Copy</button>
     </div>
   </div>
 
   <section id="try" class="reveal">
-    <h2>Send a claim through the five gates</h2>
+    <h2>Trace a claim</h2>
     <p class="sub">The same rules the service runs. Pick a claim and watch where it stops. A script checks that this page and the Python service give the same answer for 13 claims.</p>
+    <noscript>A 30-day fill on day 100 makes day 122 the first eligible refill in this demo. Day 121 rejects with code 79. Day 122 pays with a $45 copay. Enable JavaScript to change the date.</noscript>
     <div class="card">
       <div class="scen" id="scen" role="group" aria-label="Sample claims"></div>
-      <div class="lane" id="lane" aria-live="polite"><div class="token" id="token"></div></div>
+      <div id="refill" class="refill">
+        <label for="day">Refill on day <strong id="date">121</strong></label>
+        <input type="range" min="100" max="135" value="121" id="day" aria-describedby="policy">
+        <small id="policy">Last fill on day 100 · 30 days supplied · This demo rounds 75% down to 22 days.</small>
+      </div>
+      <output id="decision" for="day" aria-live="polite"></output>
+      <div class="lane" id="lane"><div class="token" id="token"></div></div>
       <div class="out">
         <div><h3>Claim</h3><pre id="req"></pre></div>
         <div><h3>Answer</h3><pre id="res"></pre></div>
       </div>
     </div>
+  </section>
+
+  <section id="sources">
+    <h2>What I checked against other projects</h2>
+    <p>These projects cover different parts of a claim. All seven examples above run locally with synthetic data.</p>
+    <div class="card">
+      <p><a href="https://github.com/mmerrell/pbm-app">Durable workflows</a> · If a request times out, can I retry it safely? My demo uses a claim ID to replay the original answer.</p>
+      <p><a href="https://github.com/sousa-a/pbm-split-accumulator-recon">Accumulator reconciliation</a> · Who owns the balance across administrators? I track refill history across replicas. Deductible balances are outside this demo.</p>
+      <p><a href="https://github.com/pmarceaujr/Mock-PharmacyBenefitManagement-System">Claims analysis</a> · Which rule stopped the claim? Pick a scenario above to see the request, the gate and the response together.</p>
+    </div>
+    <h3>My two merged Medicare pricer changes</h3>
+    <p>In the CMS Medicare Claims Pricer source repo, I <a href="https://github.com/DSACMS/MedicareClaimsPricerSource/pull/5">fixed links to the pricer directories</a> and <a href="https://github.com/DSACMS/MedicareClaimsPricerSource/pull/6">removed macOS metadata from the LTCH and OPPS binary folders</a>. Both changes left pricing logic alone.</p>
   </section>
 
   <section id="gitops" class="reveal">
@@ -191,7 +232,7 @@ const SCENARIOS = [
   {name: "Needs prior auth", c: {member_id: "M1001", ndc: "00000000404", quantity: 4, days_supply: 28, date_of_service: 100}},
   {name: "Prior auth on file", c: {member_id: "M1002", ndc: "00000000404", quantity: 4, days_supply: 28, date_of_service: 100}},
   {name: "Over quantity limit", c: {member_id: "M1001", ndc: "00000000202", quantity: 31, days_supply: 30, date_of_service: 100}},
-  {name: "Refill too soon", c: {member_id: "M1001", ndc: "00000000303", quantity: 30, days_supply: 30, date_of_service: 110}, prior: {date: 100, days: 30}},
+  {name: "Refill timing", c: {member_id: "M1001", ndc: "00000000303", quantity: 30, days_supply: 30, date_of_service: 110}, prior: {date: 100, days: 30}},
 ];
 const $ = id => document.getElementById(id);
 const lane = $("lane"), token = $("token");
@@ -201,11 +242,21 @@ const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
 let run = 0;
 async function play(i) {
   const my = ++run, s = SCENARIOS[i];
+  $("refill").hidden = !s.prior;
+  const claim = {...s.c};
+  if (s.prior) {
+    claim.date_of_service = Number($("day").value);
+    $("date").textContent = claim.date_of_service;
+  }
   document.querySelectorAll("#scen button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
-  gateEls.forEach(g => g.className = "gate");
+  gateEls.forEach(g => { g.className = "gate"; g.querySelector("small").textContent = "waiting"; });
   const last = {}; if (s.prior) last[s.c.member_id + "|" + s.c.ndc] = s.prior;
-  const {gate, result} = adjudicate(s.c, last);
-  $("req").textContent = JSON.stringify(s.c, null, 1);
+  const {gate, result} = adjudicate(claim, last);
+  $("decision").textContent = gate === -1
+    ? "Paid · $" + result.copay + " copay"
+    : "Reject " + result.reject_code + " · " + result.reject_message;
+  if (s.prior) $("decision").textContent += " · First eligible day " + (s.prior.date + Math.trunc(s.prior.days * .75));
+  $("req").textContent = JSON.stringify(claim, null, 1);
   $("res").textContent = "";
   token.style.opacity = 1; token.style.background = "var(--amber)"; token.style.boxShadow = "0 0 18px var(--amber)";
   token.style.transition = "none"; token.style.left = "0"; void token.offsetWidth; token.style.transition = "";
@@ -214,18 +265,31 @@ async function play(i) {
     if (my !== run) return;
     const r = gateEls[k].getBoundingClientRect(), l = lane.getBoundingClientRect();
     token.style.left = (r.left - l.left + r.width / 2) + "px";
-    await wait(600);
+    await wait(250);
     if (my !== run) return;
     const failed = k === gate;
     gateEls[k].className = "gate " + (failed ? "fail" : "pass");
+    gateEls[k].querySelector("small").textContent = failed ? "stop" : "pass";
+    if (failed) gateEls.slice(k + 1).forEach(g => g.querySelector("small").textContent = "skipped");
     if (failed) { token.style.background = "var(--red)"; token.style.boxShadow = "0 0 18px var(--red)"; }
     else if (k === stop) { token.style.background = "var(--teal)"; token.style.boxShadow = "0 0 18px var(--teal)"; }
   }
   $("res").textContent = JSON.stringify(result, null, 1);
 }
 SCENARIOS.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = s.name; b.onclick = () => play(i); $("scen").appendChild(b); });
-play(0);
-$("copy").onclick = async () => { await navigator.clipboard.writeText($("cmd").textContent); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy", 1500); };
+const refillIndex = SCENARIOS.findIndex(s => s.prior);
+$("day").addEventListener("input", () => play(refillIndex));
+play(refillIndex);
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("cmd").textContent);
+    $("copy").textContent = "Copied";
+  } catch {
+    window.getSelection().selectAllChildren($("cmd"));
+    $("copy").textContent = "Copy manually";
+  }
+  setTimeout(() => $("copy").textContent = "Copy", 2500);
+};
 const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), {threshold: .12});
 document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 setTimeout(() => document.querySelectorAll(".reveal").forEach(el => el.classList.add("in")), 2500);
