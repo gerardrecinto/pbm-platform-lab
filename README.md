@@ -6,7 +6,11 @@ A pharmacy claim adjudicator, delivered the way a regulated platform team would:
 
 ## Try one claim
 
-You only need Python 3 and curl for this local run. It uses the synthetic data in this repo and does not start Kubernetes.
+You need Git, Python 3 and curl. This local run uses synthetic data and does not start Kubernetes.
+
+```bash
+git clone https://github.com/gerardrecinto/pbm-platform-lab && cd pbm-platform-lab
+```
 
 In one terminal, from the repository root:
 
