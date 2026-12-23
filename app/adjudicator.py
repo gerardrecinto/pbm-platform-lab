@@ -10,6 +10,7 @@ Environment: REDIS_ADDR=host:port shares refill history between replicas. HEC_UR
 send each claim log to a Splunk HEC endpoint. RELEASE labels logs and /healthz. FAULT_PCT makes
 that percent of claims answer 500, so a canary can be shown failing.
 """
+import errno
 import hmac
 import json
 import os
@@ -201,7 +202,13 @@ def main():
     port = int(env.get("PORT", "8080"))
     handler = make_handler(adj, Metrics(hec), env.get("LOG_FORMAT", "json"), token=env.get("API_TOKEN", ""), hec=hec,
                            release=env.get("RELEASE", ""), fault_pct=float(env.get("FAULT_PCT", "0")))
-    srv = ThreadingHTTPServer(("0.0.0.0", port), handler)
+    try:
+        srv = ThreadingHTTPServer(("0.0.0.0", port), handler)
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        sys.exit(f"Port {port} is already in use. Pick another one, for example: "
+                 f"PORT={port + 1} python3 app/adjudicator.py (then use that port in the curl command).")
     try:
         srv.serve_forever()
     finally:

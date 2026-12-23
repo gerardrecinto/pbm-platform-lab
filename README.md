@@ -32,6 +32,8 @@ Expected result:
 {"claim_id": "c1", "status": "paid", "tier": 1, "copay": 5.0}
 ```
 
+If port 8080 is taken, start it with `PORT=8081 python3 app/adjudicator.py` and use 8081 in the curl command.
+
 Stop the server with Ctrl-C. The records are synthetic; this is an interview lab, not a real claims system.
 
 ## Run the platform demo
@@ -49,7 +51,7 @@ For the full cluster demo, start Docker and install kind, kubectl and Helm. From
 ./scripts/e2e.sh
 ```
 
-It builds the image, starts a kind cluster, installs the chart and the monitoring stack, sends four claims, and checks that VictoriaMetrics received them. It ends with `PASS`.
+It builds the image, starts a kind cluster, installs the chart and the monitoring stack, sends four claims, and checks that VictoriaMetrics received them. It ends with `PASS`. The cluster stays up so you can look around; remove it with `kind delete cluster --name pbm-lab`.
 
 ## What a claim does
 
