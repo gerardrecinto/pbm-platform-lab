@@ -6,21 +6,22 @@ image:
   tag: latest
 release: v1      # change this in the root app to start a canary
 faultPct: 0     # percent of claims the new release fails, to show a bad canary
+# Istio retired its Google-hosted registries in December 2026: charts come from ghcr.io, images from Docker Hub.
 platform:
   - name: istio-base
     chart: base
-    repo: gcr.io/istio-release/charts
+    repo: ghcr.io/istio/release/charts
     version: 1.30.8
     namespace: istio-system
     wave: 0
     values: {}
   - name: istiod
     chart: istiod
-    repo: gcr.io/istio-release/charts
+    repo: ghcr.io/istio/release/charts
     version: 1.30.8
     namespace: istio-system
     wave: 1
-    values: {autoscaleEnabled: false, pilot: {resources: {requests: {cpu: 50m, memory: 192Mi}}}}
+    values: {global: {hub: docker.io/istio}, autoscaleEnabled: false, pilot: {resources: {requests: {cpu: 50m, memory: 192Mi}}}}
   - name: argo-rollouts
     chart: argo-rollouts
     repo: https://argoproj.github.io/argo-helm
@@ -30,7 +31,7 @@ platform:
     values: {installCRDs: true, controller: {resources: {requests: {cpu: 10m, memory: 48Mi}}}}
   - name: istio-ingress
     chart: gateway
-    repo: gcr.io/istio-release/charts
+    repo: ghcr.io/istio/release/charts
     version: 1.30.8
     namespace: istio-system
     wave: 2
