@@ -1,5 +1,9 @@
 import io
 import json
+import os
+import socket
+import subprocess
+import sys
 import threading
 import unittest
 import urllib.request
@@ -116,6 +120,21 @@ class Token(unittest.TestCase):
             self.assertEqual([call(""), call("Bearer nope"), call("Bearer s3cret")], [401, 401, 200])
         finally:
             srv.shutdown()
+
+
+class Startup(unittest.TestCase):
+    def test_busy_port_says_how_to_pick_another(self):
+        with socket.socket() as taken:
+            taken.bind(("0.0.0.0", 0))
+            taken.listen()
+            port = str(taken.getsockname()[1])
+            server = os.path.join(a.HERE, "adjudicator.py")
+            r = subprocess.run([sys.executable, server], env={**os.environ, "PORT": port},
+                               capture_output=True, text=True, timeout=20)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(f"Port {port} is already in use", r.stderr)
+        self.assertIn("PORT=", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
 
 
 if __name__ == "__main__":
