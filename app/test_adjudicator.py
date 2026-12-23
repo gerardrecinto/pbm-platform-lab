@@ -107,6 +107,14 @@ class Http(unittest.TestCase):
             self.assertEqual(status, 400, (field, value, answer))
             self.assertIn(field, answer["error"])
 
+    def test_numbers_that_are_not_finite_cannot_skip_the_refill_rule(self):
+        self.assertEqual(self.post(json.dumps(claim(date_of_service=100)).encode())[1]["status"], "paid")
+        for field in ("quantity", "days_supply", "date_of_service"):
+            for value in (float("nan"), float("inf"), float("-inf"), 10**400):
+                status, answer = self.post(json.dumps(claim(**{field: value})).encode())
+                self.assertEqual(status, 400, (field, value, answer))
+                self.assertIn(field, answer["error"])
+
     def test_bad_body_is_400_and_unknown_path_404(self):
         self.assertEqual(self.post(b"not json")[0], 400)
         self.assertEqual(self.post(b"[1]")[0], 400)

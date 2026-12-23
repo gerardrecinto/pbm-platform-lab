@@ -142,6 +142,9 @@ def caller_identity(headers):
     return m.group(1) if m else ""
 
 
+MAX_NUMBER = 10**12
+
+
 def claim_problem(claim):
     """What is wrong with the shape of a claim, or "" when it can be decided. A claim that
     cannot be read is the sender's error, not a coverage answer."""
@@ -150,7 +153,9 @@ def claim_problem(claim):
             return f"{name} is required and must be a non-empty string"
     for name in ("quantity", "days_supply", "date_of_service"):
         value = claim.get(name, 0 if name == "date_of_service" else None)
-        if type(value) not in (int, float):
+        # NaN compares false with everything, so it would slip past every limit. The bound
+        # also shuts out infinity and integers too large to do date arithmetic on.
+        if type(value) not in (int, float) or not -MAX_NUMBER <= value <= MAX_NUMBER:
             return f"{name} must be a number"
     if not isinstance(claim.get("claim_id", ""), str):
         return "claim_id must be a string"
