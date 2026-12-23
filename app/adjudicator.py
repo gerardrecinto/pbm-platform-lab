@@ -142,6 +142,21 @@ def caller_identity(headers):
     return m.group(1) if m else ""
 
 
+def claim_problem(claim):
+    """What is wrong with the shape of a claim, or "" when it can be decided. A claim that
+    cannot be read is the sender's error, not a coverage answer."""
+    for name in ("member_id", "ndc"):
+        if not isinstance(claim.get(name), str) or not claim[name]:
+            return f"{name} is required and must be a non-empty string"
+    for name in ("quantity", "days_supply", "date_of_service"):
+        value = claim.get(name, 0 if name == "date_of_service" else None)
+        if type(value) not in (int, float):
+            return f"{name} must be a number"
+    if not isinstance(claim.get("claim_id", ""), str):
+        return "claim_id must be a string"
+    return ""
+
+
 def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, release="", fault_pct=0.0):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -172,6 +187,8 @@ def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, rele
                 claim = json.loads(self.rfile.read(n) or b"{}")
                 if not isinstance(claim, dict):
                     raise ValueError("body must be an object")
+                if claim_problem(claim):
+                    raise ValueError(claim_problem(claim))
             except (ValueError, json.JSONDecodeError) as exc:
                 return self._send(400, {"error": f"bad request: {exc}"})
             if fault_pct and random.random() * 100 < fault_pct:
