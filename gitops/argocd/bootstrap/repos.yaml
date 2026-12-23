@@ -8,5 +8,5 @@ metadata:
 stringData:
   type: helm
   name: istio
-  url: gcr.io/istio-release/charts
+  url: ghcr.io/istio/release/charts
   enableOCI: "true"
