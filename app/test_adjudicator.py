@@ -96,6 +96,17 @@ class Http(unittest.TestCase):
         self.assertNotIn("M1001", raw)
         self.assertNotIn("00000000101", raw)
 
+    def test_missing_or_mistyped_fields_are_400_and_named(self):
+        for field, value in [("member_id", None), ("member_id", ["x"]), ("ndc", ""), ("quantity", "30"),
+                             ("quantity", True), ("days_supply", None), ("date_of_service", "today"),
+                             ("claim_id", ["x"])]:
+            body = claim(**{field: value})
+            if value is None:
+                del body[field]
+            status, answer = self.post(json.dumps(body).encode())
+            self.assertEqual(status, 400, (field, value, answer))
+            self.assertIn(field, answer["error"])
+
     def test_bad_body_is_400_and_unknown_path_404(self):
         self.assertEqual(self.post(b"not json")[0], 400)
         self.assertEqual(self.post(b"[1]")[0], 400)
