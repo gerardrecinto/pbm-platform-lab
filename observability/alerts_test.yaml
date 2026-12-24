@@ -1,0 +1,83 @@
+# Run with scripts/alerts-test.sh. Each alert is shown firing and shown quiet.
+rule_files: [rules.yml]
+evaluation_interval: 15s
+tests:
+  - name: every pod is down
+    interval: 15s
+    input_series:
+      - {series: 'up{app="adjudicator",pod="a"}', values: "1x8 0x40"}
+      - {series: 'up{app="adjudicator",pod="b"}', values: "1x8 0x40"}
+    alert_rule_test:
+      - {eval_time: 1m, groupname: claims, alertname: AdjudicatorDown, exp_alerts: []}
+      - eval_time: 8m
+        groupname: claims
+        alertname: AdjudicatorDown
+        exp_alerts: [{exp_labels: {severity: page}, exp_annotations: {summary: "No adjudicator pod is being scraped"}}]
+
+  - name: the pods are gone, so there is no up series at all
+    interval: 15s
+    input_series:
+      - {series: 'up{app="something-else"}', values: "1x48"}
+    alert_rule_test:
+      - eval_time: 8m
+        groupname: claims
+        alertname: AdjudicatorDown
+        exp_alerts: [{exp_labels: {severity: page}, exp_annotations: {summary: "No adjudicator pod is being scraped"}}]
+
+  - name: one of two pods is down, claims are still answered
+    interval: 15s
+    input_series:
+      - {series: 'up{app="adjudicator",pod="a"}', values: "1x80"}
+      - {series: 'up{app="adjudicator",pod="b"}', values: "0x80"}
+      - {series: 'claims_total{status="paid",reject_code=""}', values: "0+10x80"}
+      - {series: 'claims_total{status="rejected",reject_code="79"}', values: "0+5x80"}
+      - {series: 'claim_errors_total{reason="store"}', values: "0x80"}
+      - {series: 'claim_duration_seconds_bucket{le="0.01"}', values: "0+15x80"}
+      - {series: 'claim_duration_seconds_bucket{le="+Inf"}', values: "0+15x80"}
+    alert_rule_test:
+      - {eval_time: 18m, groupname: claims, alertname: AdjudicatorDown, exp_alerts: []}
+      - {eval_time: 18m, groupname: claims, alertname: ClaimsNotAnswered, exp_alerts: []}
+      - {eval_time: 18m, groupname: claims, alertname: ClaimRejectRateHigh, exp_alerts: []}
+      - {eval_time: 18m, groupname: claims, alertname: ClaimLatencyP99High, exp_alerts: []}
+
+  - name: Redis goes down while claims come in
+    interval: 15s
+    input_series:
+      - {series: 'up{app="adjudicator",pod="a"}', values: "1x80"}
+      - {series: 'claims_total{status="paid",reject_code=""}', values: "0+10x20 200x60"}
+      - {series: 'claim_errors_total{reason="store"}', values: "0x20 0+10x60"}
+    alert_rule_test:
+      - {eval_time: 4m, groupname: claims, alertname: ClaimsNotAnswered, exp_alerts: []}
+      - {eval_time: 15m, groupname: claims, alertname: AdjudicatorDown, exp_alerts: []}
+      - eval_time: 15m
+        groupname: claims
+        alertname: ClaimsNotAnswered
+        exp_alerts: [{exp_labels: {severity: page}, exp_annotations: {summary: "More than 5% of claims get a 5xx instead of an answer"}}]
+
+  - name: Redis was down before the pods started, so no claim was ever answered
+    interval: 15s
+    input_series:
+      - {series: 'claim_errors_total{reason="store"}', values: "0+10x60"}
+    alert_rule_test:
+      - eval_time: 12m
+        groupname: claims
+        alertname: ClaimsNotAnswered
+        exp_alerts: [{exp_labels: {severity: page}, exp_annotations: {summary: "More than 5% of claims get a 5xx instead of an answer"}}]
+
+  - name: most claims are rejected, and slowly
+    interval: 15s
+    input_series:
+      - {series: 'claims_total{status="paid",reject_code=""}', values: "0+2x100"}
+      - {series: 'claims_total{status="rejected",reject_code="65"}', values: "0+8x100"}
+      - {series: 'claim_duration_seconds_bucket{le="0.1"}', values: "0+5x100"}
+      - {series: 'claim_duration_seconds_bucket{le="0.5"}', values: "0+10x100"}
+      - {series: 'claim_duration_seconds_bucket{le="+Inf"}', values: "0+10x100"}
+    alert_rule_test:
+      - eval_time: 20m
+        groupname: claims
+        alertname: ClaimRejectRateHigh
+        exp_alerts: [{exp_labels: {severity: page}, exp_annotations: {summary: "More than half of claims are rejected"}}]
+      - eval_time: 20m
+        groupname: claims
+        alertname: ClaimLatencyP99High
+        exp_alerts: [{exp_labels: {severity: ticket}, exp_annotations: {summary: "Claim p99 latency above 100 ms"}}]

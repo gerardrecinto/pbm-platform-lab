@@ -109,11 +109,19 @@ data:
             for: 10m
             labels: {severity: page}
             annotations: {summary: "More than half of claims are rejected"}
+          # count() of nothing is no result, not 0, so "count(...) < 1" never fires when every pod is gone.
           - alert: AdjudicatorDown
-            expr: count(up{app="adjudicator"} == 1) < 1
+            expr: absent(up{app="adjudicator"} == 1)
             for: 2m
             labels: {severity: page}
             annotations: {summary: "No adjudicator pod is being scraped"}
+          # With Redis down every claim gets a 503 and the pods still look healthy. "or vector(0)" keeps
+          # the total when no claim was answered since the pods started.
+          - alert: ClaimsNotAnswered
+            expr: sum(rate(claim_errors_total[5m])) / (sum(rate(claim_errors_total[5m])) + (sum(rate(claims_total[5m])) or vector(0))) > 0.05
+            for: 5m
+            labels: {severity: page}
+            annotations: {summary: "More than 5% of claims get a 5xx instead of an answer"}
           - alert: ClaimLatencyP99High
             expr: histogram_quantile(0.99, sum by (le) (rate(claim_duration_seconds_bucket[5m]))) > 0.1
             for: 10m
