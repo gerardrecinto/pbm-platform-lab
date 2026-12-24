@@ -18,7 +18,7 @@ class StoreError(Exception):
 
 class MemoryStore:
     def __init__(self):
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()  # a decision holds two locks, and here both are this one
         self.fills = {}
         self.answers = {}
 
@@ -34,7 +34,8 @@ class MemoryStore:
         self.fills[key] = fill
 
     def get_answer(self, cid):
-        return self.answers.get(cid)
+        answer = self.answers.get(cid)
+        return dict(answer) if answer else None
 
     def set_answer(self, cid, result):
         self.answers[cid] = result

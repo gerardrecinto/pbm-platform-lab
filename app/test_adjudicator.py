@@ -54,7 +54,18 @@ class Rules(unittest.TestCase):
     def test_same_claim_id_returns_same_answer_and_does_not_refill(self):
         adj = new()
         first = adj.adjudicate(claim(claim_id="x"))
-        self.assertEqual(adj.adjudicate(claim(claim_id="x", date_of_service=101)), first)
+        self.assertEqual(first, {"claim_id": "x", "status": "paid", "tier": 1, "copay": 5.0})
+        for _ in range(3):
+            self.assertEqual(adj.adjudicate(claim(claim_id="x")), first)
+        self.assertEqual(adj.adjudicate(claim(claim_id="x", quantity=30.0)), first)
+
+    def test_a_claim_id_cannot_carry_its_answer_to_another_claim(self):
+        adj = new()
+        self.assertEqual(adj.adjudicate(claim(claim_id="x"))["status"], "paid")
+        for other in ({"member_id": "M1003"}, {"ndc": "00000000505"}, {"quantity": 90000}, {"days_supply": 1},
+                      {"date_of_service": 101}):
+            with self.subTest(other), self.assertRaises(a.ClaimIdReused):
+                adj.adjudicate(claim(claim_id="x", **other))
 
     def test_concurrent_claims_pay_a_refill_once(self):
         adj, out = new(), []
@@ -115,6 +126,24 @@ class Http(unittest.TestCase):
                 self.assertEqual(status, 400, (field, value, answer))
                 self.assertIn(field, answer["error"])
 
+    def test_a_reused_claim_id_is_409_and_says_so(self):
+        self.assertEqual(self.post(json.dumps(claim(claim_id="r1")).encode())[0], 200)
+        code, body = self.post(json.dumps(claim(claim_id="r1", member_id="M1003")).encode())
+        self.assertEqual((code, body), (409, {"error": "claim_id r1 was already used for a different claim"}))
+
+    def raw(self, length, body=b""):
+        with socket.create_connection(("127.0.0.1", self.srv.server_port), timeout=5) as s:
+            s.sendall(b"POST /claim HTTP/1.1\r\nHost: x\r\nContent-Length: %d\r\n\r\n" % length + body)
+            return int(s.makefile("rb").readline().split()[1])
+
+    def test_sizes_that_cannot_be_a_claim_get_an_answer(self):
+        self.assertEqual(self.raw(-1), 400)
+        self.assertEqual(self.raw(5_000_000_000), 413)
+        self.assertEqual(self.post(b"[" * 60_000)[0], 400)
+        for _ in range(5):
+            self.assertEqual(self.post(b"[" * 900_000)[0], 413)
+        self.assertEqual(self.post(json.dumps(claim()).encode())[0], 200)
+
     def test_bad_body_is_400_and_unknown_path_404(self):
         self.assertEqual(self.post(b"not json")[0], 400)
         self.assertEqual(self.post(b"[1]")[0], 400)
@@ -131,12 +160,13 @@ class Token(unittest.TestCase):
         body = json.dumps(claim()).encode()
         def call(auth):
             req = urllib.request.Request(url, data=body, method="POST", headers={"Authorization": auth} if auth else {})
+            # "caf\u00e9" is a wrong token, not a reason to drop the connection.
             try:
                 return urllib.request.urlopen(req).status
             except urllib.error.HTTPError as e:
                 return e.code
         try:
-            self.assertEqual([call(""), call("Bearer nope"), call("Bearer s3cret")], [401, 401, 200])
+            self.assertEqual([call(""), call("Bearer nope"), call("Bearer caf\u00e9"), call("Bearer s3cret")], [401, 401, 401, 200])
         finally:
             srv.shutdown()
 

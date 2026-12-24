@@ -34,7 +34,9 @@ Expected result:
 
 If port 8080 is taken, start it with `PORT=8081 python3 app/adjudicator.py` and use 8081 in the curl command.
 
-Stop the server with Ctrl-C. The records are synthetic; this is an interview lab, not a real claims system.
+Send it again and you get the same answer, so a retry never pays twice. Change the member to `M1003` and keep `c1`, and you get a 409: a claim id belongs to one claim. With a new id, `M1003` is rejected with code 65, since that member is not active.
+
+Stop the server with Ctrl-C. Every member, drug and claim is made up.
 
 ## Run the platform demo
 
@@ -42,7 +44,7 @@ Check the claim rules locally with Git and Python 3.12 or later.
 
 ```bash
 git clone https://github.com/gerardrecinto/pbm-platform-lab && cd pbm-platform-lab
-python3 -m unittest discover -s app -p test_adjudicator.py
+python3 -m unittest discover -s app
 ```
 
 For the full cluster demo, start Docker and install kind, kubectl and Helm. From the repo root:
@@ -90,7 +92,7 @@ The first version of the analysis had two bugs, both found by this run. It filte
 
 | Path | What it is |
 |---|---|
-| `app/` | The adjudicator. Python standard library. Shared refill history in Redis (`store.py`), HEC log sender (`hec.py`), 23 tests. |
+| `app/` | The adjudicator. Python standard library. Shared refill history in Redis (`store.py`), HEC log sender (`hec.py`), and their tests. |
 | `deploy/helm/adjudicator` | Chart with a PodDisruptionBudget, a network policy and a locked-down pod. |
 | `gitops/flux` | The release as a Flux HelmRelease. Passes a server dry run against the real Flux CRDs. |
 | `gitops/argocd` | A root app of apps. A Helm chart renders the child Applications with sync waves (Istio, Rollouts, monitoring, mesh policy, app), an AppProject, a custom health check so the parent waits, and `ignoreDifferences` so Argo CD does not undo the traffic weights Rollouts writes. Synced from a live minikube cluster. |
