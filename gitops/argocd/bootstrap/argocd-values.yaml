@@ -11,6 +11,9 @@ repoServer:
 controller:
   resources: {requests: {cpu: 50m, memory: 192Mi}}
 redis:
+  # The same image, down to the digest, as the chart's default on ecr-public.aws.com. A run failed
+  # when the cluster could not pull from there, and the lab needs Docker Hub anyway.
+  image: {repository: docker.io/library/redis}
   resources: {requests: {cpu: 10m, memory: 32Mi}}
 applicationSet:
   resources: {requests: {cpu: 10m, memory: 48Mi}}
