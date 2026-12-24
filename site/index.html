@@ -43,9 +43,9 @@ h2{font-size:28px;margin:0 0 6px;letter-spacing:-.01em}
 .out pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;min-height:96px;overflow:auto;white-space:pre-wrap}
 .out h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 6px}
 .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:relative}
-.step{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative;opacity:.45;animation:lit 8s infinite}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative;animation:lit 8s infinite}
 .step:nth-child(1){animation-delay:0s}.step:nth-child(2){animation-delay:2s}.step:nth-child(3){animation-delay:4s}.step:nth-child(4){animation-delay:6s}
-@keyframes lit{0%,24%{opacity:1;border-color:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.10)}30%,100%{opacity:.45;border-color:var(--line);box-shadow:none}}
+@keyframes lit{0%,24%{border-color:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.10)}30%,100%{border-color:var(--line);box-shadow:none}}
 .step b{display:block;margin-bottom:4px}.step span{font-size:13px;color:var(--mute)}
 .pods{display:flex;gap:8px;margin-top:10px}.pod{width:22px;height:22px;border-radius:6px;background:var(--line)}
 .step:nth-child(4) .pod{animation:roll 8s infinite}.step:nth-child(4) .pod:nth-child(2){animation-delay:.5s}
@@ -110,12 +110,13 @@ a{color:var(--teal)}
 <body>
 <div class="wrap">
   <header class="top"><b>pbm-platform-lab</b><nav><a href="#try">Try a claim</a><a href="#waves">Argo CD</a><a href="#mesh">mTLS</a><a href="#canary">Canary</a><a href="#gitops">Delivery</a><a href="#stack">Stack</a><a href="#sources">Open source</a><a href="#limits">Limits</a><a href="https://github.com/gerardrecinto/pbm-platform-lab">GitHub</a></nav></header>
+<main>
 
   <div class="hero">
     <h1>Why was the claim rejected?<br><em>Follow the decision.</em></h1>
     <p class="lead">I built a pharmacy benefit manager (PBM) demo with synthetic claims. Try a refill one day early, then move it forward. You can also <a href="#canary">watch a bad release roll back</a>.</p>
     <div class="cmd">
-      <pre id="cmd">git clone https://github.com/gerardrecinto/pbm-platform-lab &amp;&amp; cd pbm-platform-lab &amp;&amp; python3 -m unittest discover -s app -p test_adjudicator.py</pre>
+      <pre id="cmd" tabindex="0" role="region" aria-label="Command to run">git clone https://github.com/gerardrecinto/pbm-platform-lab &amp;&amp; cd pbm-platform-lab &amp;&amp; python3 -m unittest discover -s app -p test_adjudicator.py</pre>
       <button class="btn" id="copy" type="button">Copy</button>
     </div>
   </div>
@@ -220,6 +221,7 @@ a{color:var(--teal)}
     </ul>
   </section>
 
+</main>
   <footer>Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>. Synthetic data only. Not certified for HIPAA or anything else.</footer>
 </div>
 
