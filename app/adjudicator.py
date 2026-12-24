@@ -109,6 +109,8 @@ class Metrics:
         self.hec = hec
         self.lock = threading.Lock()
         self.counts = {}
+        # Claims that got a 5xx instead of an answer. Always shown, so an alert has a zero to rise from.
+        self.errors = {"store": 0, "injected": 0}
         self.hist = [0] * (len(self.BUCKETS) + 1)
         self.sum = 0.0
 
@@ -122,11 +124,18 @@ class Metrics:
                     self.hist[i] += 1
             self.hist[-1] += 1
 
+    def failed(self, reason):
+        with self.lock:
+            self.errors[reason] += 1
+
     def render(self):
         out = ["# TYPE claims_total counter"]
         with self.lock:
             for (status, code), n in sorted(self.counts.items()):
                 out.append(f'claims_total{{status="{status}",reject_code="{code}"}} {n}')
+            out.append("# TYPE claim_errors_total counter")
+            for reason, n in self.errors.items():
+                out.append(f'claim_errors_total{{reason="{reason}"}} {n}')
             out.append("# TYPE claim_duration_seconds histogram")
             for i, b in enumerate(self.BUCKETS):
                 out.append(f'claim_duration_seconds_bucket{{le="{b}"}} {self.hist[i]}')
@@ -242,6 +251,7 @@ def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, rele
             except ValueError as exc:
                 return self._send(400, {"error": f"bad request: {exc}"})
             if fault_pct and random.random() * 100 < fault_pct:
+                metrics.failed("injected")
                 return self._send(500, {"error": "injected fault for the canary demo"})
             t0 = time.perf_counter()
             try:
@@ -249,6 +259,7 @@ def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, rele
             except ClaimIdReused as exc:
                 return self._send(409, {"error": str(exc)})
             except StoreError as exc:
+                metrics.failed("store")
                 # Without shared history a refill check is a guess, so do not answer.
                 return self._send(503, {"error": f"refill history unavailable: {exc}"})
             metrics.observe(result, time.perf_counter() - t0)

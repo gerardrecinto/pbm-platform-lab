@@ -97,12 +97,13 @@ The first version of the analysis had two bugs, both found by this run. It filte
 | `gitops/flux` | The release as a Flux HelmRelease. Passes a server dry run against the real Flux CRDs. |
 | `gitops/argocd` | A root app of apps. A Helm chart renders the child Applications with sync waves (Istio, Rollouts, monitoring, mesh policy, app), an AppProject, a custom health check so the parent waits, and `ignoreDifferences` so Argo CD does not undo the traffic weights Rollouts writes. Synced from a live minikube cluster. |
 | `deploy/mesh` | Namespace with sidecar injection, STRICT mTLS, deny-by-default authorization, one allow policy per workload, and the TLS gateway |
-| `observability/stack.yaml` | VictoriaMetrics, vmagent scraping annotated pods, vmalert with three rules. |
+| `observability/stack.yaml` | VictoriaMetrics, vmagent scraping annotated pods, vmalert with four rules. `scripts/alerts-test.sh` shows each one firing and staying quiet, in CI. |
 | `.github/workflows/ci.yml` | Tests, Helm lint, Trivy, Semgrep, Gitleaks, a kind end-to-end run, then the image push. |
 | `docs/hipaa-mapping.md` | The HIPAA technical safeguards, mapped to what exists and what does not. |
 
 ## Limits
 
+- Alerts are evaluated but not sent anywhere: vmalert runs with `-notifier.blackhole`. Point it at an Alertmanager to page someone.
 - Refill history is in one Redis with no persistence and no replica. If Redis is down, claims get a 503 instead of a guess.
 - The gateway certificate is self-signed and made by the script. A real setup uses cert-manager with an issuer.
 - The HEC receiver is the OpenTelemetry Collector's `splunk_hec` receiver. It speaks the same protocol as Splunk but does not check the token, so this proves the protocol and my sender, not Splunk's behavior.

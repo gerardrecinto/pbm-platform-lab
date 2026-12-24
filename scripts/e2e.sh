@@ -58,4 +58,19 @@ except Exception:
   sleep 3
 done
 [ "$n" -ge 4 ] || { echo "FAIL: claims never reached VictoriaMetrics"; exit 1; }
+# vmalert has to load every rule and get an answer for it from VictoriaMetrics.
+kubectl -n monitoring port-forward deploy/vmalert 18880:8880 >/dev/null 2>&1 &
+PV=$!
+trap 'kill $PF $PF2 $PA $PB $PV 2>/dev/null || true' EXIT
+want=$(grep -c -- '- alert:' observability/stack.yaml)
+rules=""
+for i in $(seq 1 40); do
+  rules=$(curl -sf localhost:18880/api/v1/rules | python3 -c 'import sys,json
+rs=[r for g in json.load(sys.stdin)["data"]["groups"] for r in g["rules"]]
+print(sum(r["health"]=="ok" and not r.get("lastError") and r["lastEvaluation"][:4]>"2000" for r in rs))' 2>/dev/null || true)
+  [ "$rules" = "$want" ] && break
+  sleep 3
+done
+[ "$rules" = "$want" ] || { echo "FAIL: ${rules:-0} of $want alert rules work"; curl -s localhost:18880/api/v1/rules; exit 1; }
+echo "vmalert evaluates all $want rules: ok"
 echo PASS

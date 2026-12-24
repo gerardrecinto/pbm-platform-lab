@@ -152,6 +152,22 @@ class Http(unittest.TestCase):
         self.assertEqual(code, 503)
         self.assertIn("refill history unavailable", body["error"])
 
+    def test_claims_with_no_answer_are_counted(self):
+        def errors(url):
+            with urllib.request.urlopen(url + "/metrics") as r:
+                return [l for l in r.read().decode().splitlines() if l.startswith("claim_errors_total{")]
+
+        srv, url = serve(replica("127.0.0.1:1"))
+        self.addCleanup(srv.shutdown)
+        self.assertEqual(errors(url), ['claim_errors_total{reason="store"} 0', 'claim_errors_total{reason="injected"} 0'])
+        post(url, claim("z1"))
+        post(url, claim("z2"))
+        self.assertEqual(errors(url)[0], 'claim_errors_total{reason="store"} 2')
+        srv2, url2 = serve(a.Adjudicator(a.load("members.json"), a.load("formulary.json")), fault_pct=100)
+        self.addCleanup(srv2.shutdown)
+        post(url2, claim("z3"))
+        self.assertEqual(errors(url2), ['claim_errors_total{reason="store"} 0', 'claim_errors_total{reason="injected"} 1'])
+
     def test_caller_identity_comes_from_the_mesh_header(self):
         h = {"X-Forwarded-Client-Cert": 'By=spiffe://cluster.local/ns/claims/sa/adjudicator;Hash=ab;Subject="";URI=spiffe://cluster.local/ns/claims/sa/loadgen'}
         self.assertEqual(a.caller_identity(h), "spiffe://cluster.local/ns/claims/sa/loadgen")
