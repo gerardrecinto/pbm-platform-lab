@@ -11,11 +11,13 @@ send each claim log to a Splunk HEC endpoint. RELEASE labels logs and /healthz. 
 that percent of claims answer 500, so a canary can be shown failing.
 """
 import errno
+import hashlib
 import hmac
 import json
 import os
 import random
 import re
+import socket
 import sys
 import threading
 import time
@@ -43,6 +45,16 @@ def load(name):
         return json.load(f)
 
 
+class ClaimIdReused(Exception):
+    pass
+
+
+def fingerprint(c):
+    """The same for two sends of one claim, different when any field that decides it changed."""
+    numbers = [float(c.get(k) or 0) for k in ("quantity", "days_supply", "date_of_service")]
+    return hashlib.sha256(json.dumps([c.get("member_id"), c.get("ndc"), *numbers]).encode()).hexdigest()
+
+
 class Adjudicator:
     def __init__(self, members, formulary, prior_auths=None, store=None):
         self.members = members
@@ -52,13 +64,18 @@ class Adjudicator:
 
     def adjudicate(self, claim):
         cid = claim.get("claim_id") or str(uuid.uuid4())
-        # One decision at a time per member and drug, across every replica when the store is shared.
-        with self.store.lock(f"{claim.get('member_id')}:{claim.get('ndc')}"):
+        print_of_claim = fingerprint(claim)
+        # One decision at a time per claim id, and per member and drug, across every replica when the
+        # store is shared. Always in this order, so two claims cannot wait on each other.
+        with self.store.lock(f"id:{cid}"), self.store.lock(f"{claim.get('member_id')}:{claim.get('ndc')}"):
             seen = self.store.get_answer(cid)
             if seen is not None:
+                # An answer saved by an older release has no fingerprint. It is returned as before.
+                if seen.pop("claim_sha256", print_of_claim) != print_of_claim:
+                    raise ClaimIdReused(f"claim_id {cid} was already used for a different claim")
                 return seen
             result = self._decide(cid, claim)
-            self.store.set_answer(cid, result)
+            self.store.set_answer(cid, dict(result, claim_sha256=print_of_claim))
             return result
 
     def _decide(self, cid, c):
@@ -143,6 +160,7 @@ def caller_identity(headers):
 
 
 MAX_NUMBER = 10**12
+MAX_BODY = 64 * 1024  # a claim is a few hundred bytes
 
 
 def claim_problem(claim):
@@ -164,6 +182,8 @@ def claim_problem(claim):
 
 def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, release="", fault_pct=0.0):
     class Handler(BaseHTTPRequestHandler):
+        timeout = 10  # seconds without a byte before a slow or silent sender is dropped
+
         def log_message(self, *a):
             pass
 
@@ -175,6 +195,23 @@ def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, rele
             self.end_headers()
             self.wfile.write(data)
 
+        def _refuse(self, code, message):
+            """Answer without using the body. Closing while it is still arriving resets the
+            connection and the sender never sees the answer, so take in a bounded part of it."""
+            self._send(code, {"error": message})
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(1)
+            stop = time.monotonic() + 2
+            left = 1024 * 1024
+            try:
+                while left > 0 and time.monotonic() < stop:
+                    part = self.rfile.read1(65536)
+                    if not part:
+                        break
+                    left -= len(part)
+            except OSError:
+                pass
+
         def do_GET(self):
             if self.path == "/healthz":
                 return self._send(200, {"ok": True, "release": release})
@@ -184,23 +221,33 @@ def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, rele
 
         def do_POST(self):
             if self.path != "/claim":
-                return self._send(404, {"error": "not found"})
-            if token and not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + token):
-                return self._send(401, {"error": "missing or wrong bearer token"})
+                return self._refuse(404, "not found")
+            # Compared as bytes: compare_digest refuses text that is not ASCII. Headers arrive as latin-1.
+            sent = self.headers.get("Authorization", "").encode("latin-1", "replace")
+            if token and not hmac.compare_digest(sent, b"Bearer " + token.encode()):
+                return self._refuse(401, "missing or wrong bearer token")
             try:
                 n = int(self.headers.get("Content-Length", "0"))
+                if n < 0:
+                    raise ValueError("Content-Length cannot be negative")
+                if n > MAX_BODY:
+                    return self._refuse(413, f"a claim can be at most {MAX_BODY} bytes")
                 claim = json.loads(self.rfile.read(n) or b"{}")
                 if not isinstance(claim, dict):
                     raise ValueError("body must be an object")
                 if claim_problem(claim):
                     raise ValueError(claim_problem(claim))
-            except (ValueError, json.JSONDecodeError) as exc:
+            except RecursionError:
+                return self._send(400, {"error": "bad request: nested too deep"})
+            except ValueError as exc:
                 return self._send(400, {"error": f"bad request: {exc}"})
             if fault_pct and random.random() * 100 < fault_pct:
                 return self._send(500, {"error": "injected fault for the canary demo"})
             t0 = time.perf_counter()
             try:
                 result = adj.adjudicate(claim)
+            except ClaimIdReused as exc:
+                return self._send(409, {"error": str(exc)})
             except StoreError as exc:
                 # Without shared history a refill check is a guess, so do not answer.
                 return self._send(503, {"error": f"refill history unavailable: {exc}"})

@@ -81,7 +81,29 @@ class SharedState(unittest.TestCase):
     def test_same_claim_id_answered_once_across_replicas(self):
         r1, r2 = replica(self.addr), replica(self.addr)
         first = r1.adjudicate(claim("dup"))
-        self.assertEqual(r2.adjudicate(claim("dup", date_of_service=999)), first)
+        self.assertEqual(r2.adjudicate(claim("dup")), first)
+        with self.assertRaises(a.ClaimIdReused):
+            r2.adjudicate(claim("dup", member_id="M1003"))
+
+    def test_one_claim_id_sent_twice_at_once_for_two_members_is_paid_once(self):
+        reps, out = [replica(self.addr), replica(self.addr)], []
+
+        def go(i):
+            try:
+                out.append(reps[i % 2].adjudicate(claim("race", member_id=("M1001", "M1002")[i % 2]))["status"])
+            except a.ClaimIdReused:
+                out.append("reused")
+
+        ts = [threading.Thread(target=go, args=(i,)) for i in range(20)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        self.assertEqual((out.count("paid"), out.count("reused")), (10, 10), out)
+
+    def test_an_answer_saved_by_the_release_before_is_still_returned(self):
+        r = replica(self.addr)
+        old = {"claim_id": "old", "status": "paid", "tier": 1, "copay": 5.0}
+        r.store.set_answer("old", old)
+        self.assertEqual(r.adjudicate(claim("old")), old)
 
     def test_only_one_of_many_concurrent_claims_is_paid(self):
         reps = [replica(self.addr), replica(self.addr)]
