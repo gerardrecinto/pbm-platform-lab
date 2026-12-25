@@ -6,6 +6,7 @@ replicas: 2
 logFormat: hec
 release: v1          # shown in logs and /healthz, so a canary is easy to tell apart
 faultPct: 0          # percent of claims that answer 500. Only for showing a bad canary.
+drainSeconds: 3      # keep answering this long after SIGTERM, while the Service stops sending claims here
 resources:
   requests: {cpu: 50m, memory: 64Mi}
   limits: {memory: 128Mi}

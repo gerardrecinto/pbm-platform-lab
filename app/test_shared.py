@@ -16,6 +16,7 @@ from store import RedisStore, StoreError
 class FakeRedis(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
+    request_queue_size = 128  # like the real one, it takes a burst of connections
 
     def __init__(self):
         self.data, self.mu = {}, threading.Lock()
@@ -130,7 +131,7 @@ class SharedState(unittest.TestCase):
 
 
 def serve(adj, **kw):
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), a.make_handler(adj, a.Metrics(), "json", out=io.StringIO(), **kw))
+    srv = a.Server(("127.0.0.1", 0), a.make_handler(adj, a.Metrics(), "json", out=io.StringIO(), **kw))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, "http://127.0.0.1:%d" % srv.server_address[1]
 

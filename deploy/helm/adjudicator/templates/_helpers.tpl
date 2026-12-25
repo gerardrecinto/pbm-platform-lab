@@ -22,6 +22,7 @@ spec:
         - {name: LOG_FORMAT, value: {{ .Values.logFormat | quote }}}
         - {name: RELEASE, value: {{ .Values.release | quote }}}
         - {name: FAULT_PCT, value: {{ .Values.faultPct | quote }}}
+        - {name: DRAIN_SECONDS, value: {{ .Values.drainSeconds | quote }}}
         {{- if .Values.redis.enabled }}
         - {name: REDIS_ADDR, value: "{{ .Release.Name }}-redis:6379"}
         {{- end }}

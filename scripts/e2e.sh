@@ -41,6 +41,20 @@ for i in $(seq 1 20); do
 done
 [ "$got" = 1 ] || { echo "FAIL: no claim events at the HEC receiver"; kubectl -n claims logs deploy/adjudicator-collector --tail=20; kubectl -n claims logs "${pods[0]}" -c adjudicator --tail=10; exit 1; }
 echo "HEC receiver got the claim logs: ok"
+# Stopping a pod must not wait out the 30 second grace period or lose the logs it still holds.
+for i in $(seq 1 30); do
+  curl -s localhost:18081/claim -d '{"claim_id":"last-'$i'","member_id":"M1001","ndc":"00000000101","quantity":30,"days_supply":30,"date_of_service":100}' >/dev/null
+done
+t0=$SECONDS
+kubectl -n claims delete pod "${pods[0]}" >/dev/null
+took=$((SECONDS - t0))
+[ "$took" -lt 20 ] || { echo "FAIL: the pod took ${took}s to stop, so it was killed instead of stopping itself"; exit 1; }
+logs=$(kubectl -n claims logs deploy/adjudicator-collector)
+for i in $(seq 1 30); do
+  grep -q "last-$i\b" <<<"$logs" || { echo "FAIL: the log for claim last-$i was lost when the pod stopped"; exit 1; }
+done
+echo "pod stopped in ${took}s and all of its claim logs arrived: ok"
+kubectl -n claims rollout status deploy/adjudicator --timeout=120s >/dev/null
 kubectl -n monitoring rollout status deploy/victoriametrics deploy/vmagent deploy/vmalert --timeout=120s
 kubectl -n monitoring port-forward svc/victoriametrics 18428:8428 >/dev/null 2>&1 &
 PF2=$!
