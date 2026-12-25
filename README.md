@@ -88,6 +88,10 @@ What it checks, in order:
 
 The first version of the analysis had two bugs, both found by this run. It filtered on the canary Service name, so a good release right after an aborted bad one inherited its errors and was aborted. And vmagent scraped every 60 seconds, so a one-minute rate window had almost no samples and a new release had no readings for its first minute. It now filters on the release label Istio puts on every Envoy metric (`destination_canonical_revision`), requires real traffic, and scrapes every 15 seconds. The bad release read 0.697 (30% were injected); a good one reads 1.0.
 
+## Stopping a pod
+
+Kubernetes stops a pod with SIGTERM on every rollout, and a container process ignores it unless it asks for it. The app asks: it keeps answering for `DRAIN_SECONDS` while the Service sends new claims elsewhere, finishes the claims it has, sends the log events still in its queue, then exits. `scripts/e2e.sh` deletes a pod right after 30 claims and fails if it takes 20 seconds or if one of those claim logs is missing.
+
 ## What is in here
 
 | Path | What it is |

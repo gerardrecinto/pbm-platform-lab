@@ -8,7 +8,8 @@ GET  /metrics Prometheus text format
 
 Environment: REDIS_ADDR=host:port shares refill history between replicas. HEC_URL and HEC_TOKEN
 send each claim log to a Splunk HEC endpoint. RELEASE labels logs and /healthz. FAULT_PCT makes
-that percent of claims answer 500, so a canary can be shown failing.
+that percent of claims answer 500, so a canary can be shown failing. DRAIN_SECONDS keeps answering
+that long after SIGTERM, while the Service stops sending new claims here.
 """
 import errno
 import hashlib
@@ -17,6 +18,7 @@ import json
 import os
 import random
 import re
+import signal
 import socket
 import sys
 import threading
@@ -208,11 +210,11 @@ def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, rele
             """Answer without using the body. Closing while it is still arriving resets the
             connection and the sender never sees the answer, so take in a bounded part of it."""
             self._send(code, {"error": message})
-            self.connection.shutdown(socket.SHUT_WR)
-            self.connection.settimeout(1)
             stop = time.monotonic() + 2
             left = 1024 * 1024
             try:
+                self.connection.shutdown(socket.SHUT_WR)
+                self.connection.settimeout(1)
                 while left > 0 and time.monotonic() < stop:
                     part = self.rfile.read1(65536)
                     if not part:
@@ -274,6 +276,22 @@ def make_handler(adj, metrics, log_fmt, out=sys.stdout, token="", hec=None, rele
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # Python's default of 5 resets callers when claims arrive in a burst
+    daemon_threads = False    # so server_close waits for the claims being answered
+
+
+def stop_on_sigterm(srv, drain):
+    """As PID 1 in a container the process ignores SIGTERM unless it asks for it, so every rollout
+    would wait out the grace period and then lose the log events still in the queue."""
+    def stop():
+        time.sleep(drain)
+        srv.shutdown()
+
+    # shutdown() waits for serve_forever, which runs in the thread the signal interrupts.
+    signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=stop, daemon=True).start())
+
+
 def main():
     env = os.environ
     store = RedisStore(env["REDIS_ADDR"]) if env.get("REDIS_ADDR") else MemoryStore()
@@ -283,15 +301,19 @@ def main():
     handler = make_handler(adj, Metrics(hec), env.get("LOG_FORMAT", "json"), token=env.get("API_TOKEN", ""), hec=hec,
                            release=env.get("RELEASE", ""), fault_pct=float(env.get("FAULT_PCT", "0")))
     try:
-        srv = ThreadingHTTPServer(("0.0.0.0", port), handler)
+        srv = Server(("0.0.0.0", port), handler)
     except OSError as exc:
         if exc.errno != errno.EADDRINUSE:
             raise
         sys.exit(f"Port {port} is already in use. Pick another one, for example: "
                  f"PORT={port + 1} python3 app/adjudicator.py (then use that port in the curl command).")
+    stop_on_sigterm(srv, float(env.get("DRAIN_SECONDS", "0")))
     try:
         srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
     finally:
+        srv.server_close()
         if hec:
             hec.close()
 
