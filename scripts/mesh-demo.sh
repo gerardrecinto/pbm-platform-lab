@@ -24,7 +24,15 @@ fail() { printf '  FAIL  %s\n' "$*"; exit 1; }
 step() { printf '\n== %s\n' "$*"; }
 need() { command -v "$1" >/dev/null || { echo "missing $1: $2"; exit 2; }; }
 for t in "docker:install Docker Desktop" "minikube:brew install minikube" "kubectl:brew install kubectl" "helm:brew install helm" "istioctl:brew install istioctl" "openssl:" "curl:" "python3:"; do need "${t%%:*}" "${t#*:}"; done
-trap 'kill $PF $REC 2>/dev/null || true' EXIT
+why() { # after a failure: the pods that are not ready, and what Kubernetes says about them
+  $K version >/dev/null 2>&1 || return 0
+  step "why it failed: pods that are not ready"
+  $K get pods -A --no-headers 2>/dev/null | awk '{split($3, r, "/")} $4 != "Completed" && (r[1] != r[2] || $4 != "Running")' | head -20
+  step "last warnings"
+  $K get events -A --field-selector type=Warning --sort-by=.lastTimestamp \
+    -o custom-columns=NS:.metadata.namespace,OBJECT:.involvedObject.name,REASON:.reason,MESSAGE:.message --no-headers 2>/dev/null | tail -20 | cut -c1-400
+}
+trap 'rc=$?; kill $PF $REC 2>/dev/null || true; [ "$rc" = 0 ] || [ "$rc" = 2 ] || why || true; exit $rc' EXIT
 
 setup() {
   step "cluster"

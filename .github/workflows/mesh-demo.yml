@@ -33,6 +33,5 @@ jobs:
         with: {name: rollout-timeline, path: "${{ runner.temp }}/rollout.jsonl", if-no-files-found: ignore}
       - name: Why it failed
         if: failure()
-        run: |
+        run: | # the script already printed the pods that are not ready and the last warnings
           kubectl --context pbm-mesh -n argocd get applications || true
-          kubectl --context pbm-mesh get pods -A || true
